@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RespondentGroup {
+  JOB_SEEKER
+  EXPERT
+}
+
+enum InstrumentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// One version of the whole questionnaire. A published version never changes: editing makes a draft,
+/// and publishing the draft makes the next version. Every response points at the version it answered.
+model Instrument {
+  id          String           @id @default(cuid())
+  version     Int?             @unique // set when published
+  status      InstrumentStatus @default(DRAFT)
+  content     Json // shape: lib/instrument-schema.ts
+  publishedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deleted     Boolean          @default(false)
+  responses   Response[]
+}
+
+model Invite {
+  id        String          @id @default(cuid())
+  number    Int             @unique @default(autoincrement()) // what the team's private list refers to
+  code      String          @unique
+  group     RespondentGroup
+  isTest    Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  deleted   Boolean         @default(false)
+  response  Response?
+}
+
+model Response {
+  id           String     @id @default(cuid())
+  inviteId     String     @unique // one response per link
+  invite       Invite     @relation(fields: [inviteId], references: [id])
+  instrumentId String
+  instrument   Instrument @relation(fields: [instrumentId], references: [id])
+  consentedAt  DateTime
+  profile      Json // { [profileFieldId]: string | string[] }
+  comments     Json // { [openQuestionId]: string }
+  submittedAt  DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deleted      Boolean    @default(false)
+  answers      Answer[]
+
+  @@index([instrumentId])
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  responseId String
+  response   Response @relation(fields: [responseId], references: [id])
+  itemCode   String // e.g. "FS1"
+  value      Int // 1 to 5
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deleted    Boolean  @default(false)
+
+  @@unique([responseId, itemCode])
+}

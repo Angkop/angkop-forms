@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { ISO_25010_2011, SEED_INSTRUMENT } from '@/constants/instrument'
+import { toCsv } from '@/lib/csv'
+import {
+  allItems,
+  buildSubmissionSchema,
+  findProblems,
+  forGroup,
+  instrumentContentSchema,
+  type InstrumentContent
+} from '@/lib/instrument-schema'
+
+const ready: InstrumentContent = {
+  ...SEED_INSTRUMENT,
+  contact: 'team@example.com',
+  retainUntil: 'June 2027',
+  appUrl: 'https://example.com'
+}
+
+const valid = {
+  instrumentId: 'v1',
+  consentedAt: new Date().toISOString(),
+  profile: { ageRange: '21–23', status: 'Student', field: 'Nursing', platforms: ['Indeed'] },
+  answers: Object.fromEntries(allItems(forGroup(ready, 'JOB_SEEKER')).map((item) => [item.code, 4])),
+  comments: { mostUseful: '' }
+}
+
+describe('seed questionnaire', () => {
+  it('asks job seekers 24 items and experts 35', () => {
+    expect(allItems(forGroup(SEED_INSTRUMENT, 'JOB_SEEKER'))).toHaveLength(24)
+    expect(allItems(forGroup(SEED_INSTRUMENT, 'EXPERT'))).toHaveLength(35)
+  })
+
+  it('covers every ISO/IEC 25010:2011 sub-characteristic of its seven criteria, and invents none', () => {
+    expect(SEED_INSTRUMENT.criteria).toHaveLength(7)
+    for (const criterion of SEED_INSTRUMENT.criteria) {
+      const used = new Set(criterion.items.map((item) => item.subCharacteristic))
+      expect([...used].sort()).toEqual([...ISO_25010_2011[criterion.name]].sort())
+    }
+  })
+
+  it('needs only the study details before it can be published', () => {
+    expect(instrumentContentSchema.safeParse(SEED_INSTRUMENT).success).toBe(true)
+    expect(findProblems(SEED_INSTRUMENT)).toHaveLength(3)
+    expect(findProblems(ready)).toEqual([])
+  })
+})
+
+describe('findProblems', () => {
+  it('reports repeated codes and empty statements', () => {
+    const [first, ...rest] = ready.criteria
+    const items = [...first.items, { ...first.items[0], id: 'extra', statement: '' }]
+    const problems = findProblems({ ...ready, criteria: [{ ...first, items }, ...rest] })
+    expect(problems).toEqual(['Item code FS1 is used twice.', 'Item FS1 has no statement.'])
+  })
+})
+
+describe('submission', () => {
+  const schema = buildSubmissionSchema(ready, 'JOB_SEEKER')
+  const accepts = (change: object) => schema.safeParse({ ...valid, ...change }).success
+
+  it('accepts a complete response', () => expect(accepts({})).toBe(true))
+
+  it('rejects missing, extra, fractional and out-of-range ratings', () => {
+    const missing: Record<string, number> = { ...valid.answers }
+    delete missing.FS1
+    expect(accepts({ answers: missing })).toBe(false)
+    expect(accepts({ answers: { ...valid.answers, MA1: 4 } })).toBe(false)
+    expect(accepts({ answers: { ...valid.answers, FS1: 4.5 } })).toBe(false)
+    expect(accepts({ answers: { ...valid.answers, FS1: 6 } })).toBe(false)
+  })
+
+  it('rejects missing consent, unknown choices and long comments', () => {
+    expect(accepts({ consentedAt: undefined })).toBe(false)
+    expect(accepts({ profile: { ...valid.profile, status: 'Retired' } })).toBe(false)
+    expect(accepts({ comments: { mostUseful: 'x'.repeat(2001) } })).toBe(false)
+  })
+})
+
+describe('toCsv', () => {
+  it('quotes text and disarms formulas', () => {
+    expect(toCsv([['a,b', 'say "hi"', '=1+1', '-2', 5]])).toBe(`\uFEFF"a,b","say ""hi""",'=1+1,'-2,5\r\n`)
+  })
+})

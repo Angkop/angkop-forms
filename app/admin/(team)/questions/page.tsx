@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { SEED_INSTRUMENT } from '@/constants/instrument'
-import { requireTeam } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth'
 import { getDraft, getLiveInstrument } from '@/lib/instruments'
 import { prisma } from '@/lib/prisma'
 import { QuestionEditor } from '@/modules/admin/question-editor'
@@ -8,7 +8,7 @@ import { QuestionEditor } from '@/modules/admin/question-editor'
 export const metadata: Metadata = { title: 'Questions' }
 
 export default async function QuestionsPage() {
-  await requireTeam()
+  await requireAdmin()
   const [live, draft] = await Promise.all([getLiveInstrument(), getDraft()])
   const answered = live
     ? await prisma.response.count({ where: { instrumentId: live.id, deleted: false, invite: { isTest: false } } })

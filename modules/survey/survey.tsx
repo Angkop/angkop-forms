@@ -1,15 +1,17 @@
 'use client'
 
-import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import Image from 'next/image'
+import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon } from 'lucide-react'
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react'
-import icon from '@/assets/angkop.svg'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/field'
+import { BeaverMark } from '@/components/brand/beaver'
+import { Lodge, LogRow } from '@/components/brand/lodge'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import {
   allItems,
   buildSubmissionSchema,
+  isAnswered,
   MAX_COMMENT,
   type InstrumentContent,
   type RespondentGroup
@@ -17,8 +19,10 @@ import {
 import { cn } from '@/lib/utils'
 import { submitSurvey } from './actions'
 import { clearDraft, loadDraft, saveDraft, type Values } from './draft'
+import { ChoiceRow } from './choice-row'
 import { ProfileField } from './profile-field'
 import { RatingItem } from './rating-item'
+import { ThankYou } from './thank-you'
 
 type Props = {
   code: string
@@ -27,7 +31,7 @@ type Props = {
   /** Already narrowed to this group. */
   content: InstrumentContent
   isTest: boolean
-  /** Shows the survey to the team without a link. Nothing can be sent. */
+  /** Runs the whole survey without a link. Nothing is sent or stored in the database. */
   isPreview?: boolean
 }
 
@@ -43,11 +47,8 @@ export const Survey = (props: Props) => {
     () => true,
     () => false
   )
-  return isBrowser ? <SurveyForm {...props} /> : <div className='min-h-dvh' aria-busy='true' />
+  return isBrowser ? <SurveyForm {...props} /> : <div className='min-h-dvh bg-forest' aria-busy='true' />
 }
-
-const isBlank = (value: string | string[] | undefined) =>
-  value === undefined || (typeof value === 'string' ? value.trim() === '' : value.length === 0)
 
 const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = false }: Props) => {
   const router = useRouter()
@@ -76,13 +77,15 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
   const step = steps[position.index]
   const [error, setError] = useState<string | null>(null)
   const [isSending, startSending] = useTransition()
+  const [isPreviewDone, setIsPreviewDone] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
   useEffect(() => saveDraft(code, content, values, step.id), [code, content, values, step.id])
 
   const missing = useMemo<Missing[]>(
     () => [
       ...content.profile
-        .filter((field) => isBlank(values.profile[field.id]))
+        .filter((field) => !isAnswered(field, values.profile[field.id]))
         .map((field) => ({ id: `field-${field.id}`, step: 'profile', label: field.label })),
       ...content.criteria.flatMap((criterion) =>
         criterion.items
@@ -114,6 +117,11 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
       setError('Some answers are missing or not valid. Go back and check them, then submit again.')
       return
     }
+    if (isPreview) {
+      clearDraft(code)
+      setIsPreviewDone(true)
+      return
+    }
     startSending(async () => {
       try {
         const result = await submitSurvey(code, parsed.data)
@@ -135,234 +143,293 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
     })
   }
 
+  /** After a tap, brings the next unanswered statement into view. */
+  const rate = (itemCode: string, value: number, byPointer: boolean) => {
+    const isFirstAnswer = !values.answers[itemCode]
+    set('answers', itemCode, value)
+    if (!byPointer || !isFirstAnswer || !criterion) return
+    const at = criterion.items.findIndex((item) => item.code === itemCode)
+    const next = criterion.items.slice(at + 1).find((item) => !values.answers[item.code])
+    if (!next) return
+    setTimeout(
+      () =>
+        document
+          .getElementById(`item-${next.code}`)
+          ?.scrollIntoView({ block: 'center', behavior: shouldReduceMotion ? 'auto' : 'smooth' }),
+      280
+    )
+  }
+
   const criterion = content.criteria.find((entry) => `criterion-${entry.id}` === step.id)
   const isLast = position.index === steps.length - 1
+  const isWelcome = position.index === 0
   const total = allItems(content).length
+  const rated = total - missing.filter((entry) => entry.id.startsWith('item-')).length
+
+  // One log per section. Tasks and comments are optional, so passing them is enough.
+  const sections = steps.slice(1, -1)
+  const isBuilt = (section: Step, index: number) =>
+    section.id === 'tasks' || section.id === 'comments'
+      ? position.index > index + 1
+      : !missing.some((entry) => entry.step === section.id)
+  const built = sections.filter(isBuilt).length
+
+  if (isPreviewDone) return <ThankYou />
 
   return (
     <MotionConfig reducedMotion='user'>
-      <div className='mx-auto flex min-h-dvh max-w-xl flex-col px-4 sm:px-6'>
-        {position.index > 0 && (
-          <header className='sticky top-0 z-10 bg-background pt-4 pb-3'>
-            <p className='flex justify-between text-sm text-muted-foreground'>
-              <span>
-                Step {position.index + 1} of {steps.length}
-              </span>
-              <span className='tabular-nums'>
-                {total - missing.filter((entry) => entry.id.startsWith('item-')).length} of {total} rated
-              </span>
+      <div className='lg:grid lg:grid-cols-[minmax(22rem,38%)_1fr]'>
+        <aside
+          className={cn(
+            'relative flex-col overflow-hidden bg-forest text-white lg:sticky lg:top-0 lg:flex lg:h-dvh',
+            isWelcome ? 'flex' : 'hidden'
+          )}
+        >
+          <div className='flex items-center gap-3 px-6 pt-6 lg:px-10 lg:pt-10'>
+            <BeaverMark />
+            <span className='font-heading text-xl font-semibold'>Angkop</span>
+          </div>
+          <div className='hidden px-10 pt-[9vh] lg:block'>
+            <p className='font-heading text-4xl leading-[1.1] font-semibold text-balance xl:text-5xl'>
+              {isWelcome
+                ? 'Help our beaver build'
+                : built === sections.length
+                  ? 'The lodge is finished'
+                  : `${built} of ${sections.length} logs in place`}
             </p>
-            <div
-              role='progressbar'
-              aria-label='Survey progress'
-              aria-valuemin={1}
-              aria-valuemax={steps.length}
-              aria-valuenow={position.index + 1}
-              className='mt-2 h-1.5 overflow-hidden rounded-full bg-muted'
-            >
-              <motion.div
-                className='h-full origin-left rounded-full bg-primary'
-                initial={false}
-                animate={{ scaleX: (position.index + 1) / steps.length }}
-                transition={{ duration: 0.2 }}
-              />
-            </div>
-          </header>
-        )}
+            <p className='mt-4 max-w-sm text-lg text-emerald-50/85'>
+              {built === sections.length
+                ? 'Submit your answers to send them to the team.'
+                : 'Every section you complete adds a log to the lodge.'}
+            </p>
+          </div>
+          <Lodge
+            total={sections.length}
+            built={built}
+            className='mx-auto mt-2 max-w-64 lg:mt-auto lg:max-w-none lg:px-4'
+          />
+        </aside>
 
-        {(isTest || isPreview) && (
-          <p className='mt-4 rounded-md bg-warning-surface px-3 py-2 text-sm text-warning'>
-            {isPreview
-              ? 'Preview. Answers here cannot be submitted.'
-              : 'Test link. This response will not count in the results.'}
-          </p>
-        )}
+        <div className='mx-auto flex w-full max-w-2xl flex-col px-5 sm:px-8 lg:min-h-dvh lg:px-12'>
+          {!isWelcome && (
+            <header className='sticky top-0 z-10 -mx-1 flex items-center justify-between gap-4 bg-background px-1 py-4 lg:hidden'>
+              <LogRow total={sections.length} built={built} />
+              <span className='text-sm whitespace-nowrap text-muted-foreground tabular-nums'>
+                {rated} of {total} rated
+              </span>
+            </header>
+          )}
 
-        <main className='flex-1 overflow-x-clip py-6'>
-          <AnimatePresence mode='wait' initial={false} custom={position.direction}>
-            <StepPane key={step.id} title={step.title} direction={position.direction} focusId={position.focusId}>
-              {step.id === 'welcome' && (
-                <div className='space-y-5'>
-                  <p className='text-lg leading-relaxed whitespace-pre-line'>{content.welcome}</p>
-                  <div className='space-y-3 rounded-lg bg-muted p-4 text-sm leading-relaxed'>
-                    <p className='whitespace-pre-line'>{content.consent}</p>
-                    <p>
-                      Contact: {content.contact || '[team contact]'}
-                      <br />
-                      Responses kept until: {content.retainUntil || '[date]'}
-                    </p>
-                  </div>
-                  <label className='flex min-h-12 cursor-pointer items-center gap-3 text-base font-medium'>
-                    <input
+          {(isTest || isPreview) && (
+            <p className='mt-4 rounded-lg bg-warning-surface px-4 py-2.5 text-sm text-warning lg:mt-8'>
+              {isPreview
+                ? 'Preview. You can go all the way through, and nothing is saved.'
+                : 'Test link. This response will not count in the results.'}
+            </p>
+          )}
+
+          <main className='flex-1 overflow-x-clip py-8 lg:py-14'>
+            <AnimatePresence mode='wait' initial={false} custom={position.direction}>
+              <StepPane
+                key={step.id}
+                title={step.title}
+                position={isWelcome ? null : `Step ${position.index} of ${steps.length - 1}`}
+                direction={position.direction}
+                focusId={position.focusId}
+              >
+                {step.id === 'welcome' && (
+                  <div className='space-y-7'>
+                    <p className='text-lg leading-relaxed text-pretty whitespace-pre-line'>{content.welcome}</p>
+                    <div className='space-y-3 rounded-2xl bg-muted p-5 leading-relaxed text-pretty sm:p-6'>
+                      <h2 className='text-lg font-semibold'>Before you agree</h2>
+                      <p className='text-[0.9375rem] whitespace-pre-line'>{content.consent}</p>
+                      <dl className='grid gap-3 border-t pt-4 text-[0.9375rem] sm:grid-cols-2'>
+                        <div>
+                          <dt className='text-muted-foreground'>Contact</dt>
+                          <dd className='font-medium break-words'>{content.contact || '[team contact]'}</dd>
+                        </div>
+                        <div>
+                          <dt className='text-muted-foreground'>Responses kept until</dt>
+                          <dd className='font-medium'>{content.retainUntil || '[date]'}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <ChoiceRow
                       type='checkbox'
-                      className='size-5 accent-primary'
+                      className='font-medium'
                       checked={values.consentedAt !== null}
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          consentedAt: event.target.checked ? new Date().toISOString() : null
-                        }))
-                      }
-                    />
-                    I agree to participate
-                  </label>
-                </div>
-              )}
-
-              {step.id === 'tasks' && (
-                <div className='space-y-5'>
-                  <p className='leading-relaxed'>
-                    Do these in Angkop before you rate it. Tick them off as you go. Your answers stay on this device, so
-                    you can close this page and come back.
-                  </p>
-                  {content.appUrl && (
-                    <a
-                      href={content.appUrl}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                      onChange={(event) => {
+                        const consentedAt = event.target.checked ? new Date().toISOString() : null
+                        setValues((current) => ({ ...current, consentedAt }))
+                      }}
                     >
-                      Open Angkop in a new tab
-                    </a>
-                  )}
-                  <ul className='divide-y'>
-                    {content.tasks.map((task) => (
-                      <li key={task.id}>
-                        <label className='flex min-h-14 cursor-pointer items-center gap-3 py-2 has-checked:text-muted-foreground'>
-                          <input
+                      I agree to participate
+                    </ChoiceRow>
+                  </div>
+                )}
+
+                {step.id === 'tasks' && (
+                  <div className='space-y-6'>
+                    <p className='text-lg leading-relaxed text-pretty'>
+                      Do these in Angkop before you rate it, and tick them off as you go. Your answers stay on this
+                      device, so you can close this page and come back.
+                    </p>
+                    {content.appUrl && (
+                      <Button asChild size='lg' variant='outline'>
+                        <a href={content.appUrl} target='_blank' rel='noopener noreferrer'>
+                          Open Angkop in a new tab
+                          <ExternalLinkIcon />
+                        </a>
+                      </Button>
+                    )}
+                    <ul className='space-y-2'>
+                      {content.tasks.map((task) => (
+                        <li key={task.id}>
+                          <ChoiceRow
                             type='checkbox'
-                            className='size-5 shrink-0 accent-primary'
                             checked={values.tasks.includes(task.id)}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              const isDone = event.target.checked
                               setValues((current) => ({
                                 ...current,
-                                tasks: event.target.checked
+                                tasks: isDone
                                   ? [...current.tasks, task.id]
                                   : current.tasks.filter((entry) => entry !== task.id)
                               }))
-                            }
-                          />
-                          {task.text}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {step.id === 'profile' && (
-                <div className='space-y-9'>
-                  {content.profile.map((field) => (
-                    <ProfileField
-                      key={field.id}
-                      field={field}
-                      value={values.profile[field.id]}
-                      onChange={(value) => set('profile', field.id, value)}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {criterion && (
-                <div className='space-y-10'>
-                  <p className='text-muted-foreground'>How much do you agree with each statement?</p>
-                  {criterion.items.map((item) => (
-                    <RatingItem
-                      key={item.id}
-                      item={item}
-                      scale={content.scale}
-                      value={values.answers[item.code]}
-                      onChange={(value) => set('answers', item.code, value)}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {step.id === 'comments' && (
-                <div className='space-y-8'>
-                  <p className='text-muted-foreground'>These are optional.</p>
-                  {content.openQuestions.map((question) => (
-                    <div key={question.id}>
-                      <label htmlFor={question.id} className='text-lg font-medium'>
-                        {question.label}
-                      </label>
-                      <Textarea
-                        id={question.id}
-                        className='mt-3 min-h-28 sm:text-base'
-                        maxLength={MAX_COMMENT}
-                        value={values.comments[question.id] ?? ''}
-                        onChange={(event) => set('comments', question.id, event.target.value)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {step.id === 'review' &&
-                (missing.length > 0 ? (
-                  <>
-                    <p className='text-lg'>
-                      {missing.length === 1 ? 'One question still needs' : `${missing.length} questions still need`} an
-                      answer. Choose one to go to it.
-                    </p>
-                    <ul className='mt-4 divide-y border-y'>
-                      {missing.map((entry) => (
-                        <li key={entry.id}>
-                          <button
-                            type='button'
-                            className='w-full py-3 text-left leading-snug underline decoration-border underline-offset-4 hover:decoration-primary'
-                            onClick={() =>
-                              goTo(
-                                steps.findIndex((candidate) => candidate.id === entry.step),
-                                entry.id
-                              )
-                            }
+                            }}
                           >
-                            {entry.label}
-                          </button>
+                            {task.text}
+                          </ChoiceRow>
                         </li>
                       ))}
                     </ul>
-                  </>
-                ) : (
-                  <p className='text-lg leading-relaxed'>
-                    You answered every question. You can still go back and change an answer. After you submit, this link
-                    closes and your answers are final.
-                  </p>
-                ))}
-            </StepPane>
-          </AnimatePresence>
-        </main>
+                  </div>
+                )}
 
-        {/* On the first screen the footer stays in the page, so it never covers the consent checkbox. */}
-        <footer
-          className={cn(
-            'border-t bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-            position.index > 0 && 'sticky bottom-0'
-          )}
-        >
-          <p role='alert' className='text-sm text-destructive not-empty:pb-3'>
-            {error}
-          </p>
-          <div className='flex justify-between gap-3'>
-            {position.index > 0 ? (
-              <Button variant='outline' size='lg' disabled={isSending} onClick={() => goTo(position.index - 1)}>
-                Back
-              </Button>
-            ) : (
-              <Image src={icon} alt='Angkop' width={48} height={48} unoptimized />
+                {step.id === 'profile' && (
+                  <div className='space-y-12'>
+                    {content.profile.map((field) => (
+                      <ProfileField
+                        key={field.id}
+                        field={field}
+                        value={values.profile[field.id]}
+                        onChange={(value) => set('profile', field.id, value)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {criterion && (
+                  <div className='space-y-14'>
+                    <p className='text-lg text-muted-foreground'>How much do you agree with each statement?</p>
+                    {criterion.items.map((item) => (
+                      <RatingItem
+                        key={item.id}
+                        item={item}
+                        scale={content.scale}
+                        value={values.answers[item.code]}
+                        onChange={(value, byPointer) => rate(item.code, value, byPointer)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {step.id === 'comments' && (
+                  <div className='space-y-10'>
+                    <p className='text-lg text-muted-foreground'>These are optional, and they help us the most.</p>
+                    {content.openQuestions.map((question) => (
+                      <div key={question.id}>
+                        <label htmlFor={question.id} className='text-lg font-medium sm:text-xl'>
+                          {question.label}
+                        </label>
+                        <Textarea
+                          id={question.id}
+                          className='mt-4 min-h-32 rounded-xl px-4 py-3 leading-relaxed md:text-base'
+                          maxLength={MAX_COMMENT}
+                          value={values.comments[question.id] ?? ''}
+                          onChange={(event) => set('comments', question.id, event.target.value)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {step.id === 'review' &&
+                  (missing.length > 0 ? (
+                    <>
+                      <p className='text-lg'>
+                        {missing.length === 1 ? 'One question still needs' : `${missing.length} questions still need`}{' '}
+                        an answer. Choose one to go to it.
+                      </p>
+                      <ul className='mt-6 space-y-2'>
+                        {missing.map((entry) => (
+                          <li key={entry.id}>
+                            <button
+                              type='button'
+                              className='group flex w-full items-center justify-between gap-4 rounded-xl border border-input px-4 py-3.5 text-left leading-snug transition-colors outline-none hover:border-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/60'
+                              onClick={() =>
+                                goTo(
+                                  steps.findIndex((candidate) => candidate.id === entry.step),
+                                  entry.id
+                                )
+                              }
+                            >
+                              {entry.label}
+                              <ArrowRightIcon className='size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5' />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className='text-lg leading-relaxed text-pretty'>
+                      You answered every question. You can still go back and change an answer. After you submit, this
+                      link closes and your answers are final.
+                    </p>
+                  ))}
+              </StepPane>
+            </AnimatePresence>
+          </main>
+
+          {/* On the first screen the footer stays in the page, so it never covers the consent checkbox. */}
+          <footer
+            className={cn(
+              'border-t bg-background py-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
+              !isWelcome && 'sticky bottom-0'
             )}
-            {isLast ? (
-              <Button size='lg' disabled={missing.length > 0 || isSending || isPreview} onClick={send}>
-                {isSending ? 'Submitting…' : 'Submit answers'}
-              </Button>
-            ) : (
-              <Button size='lg' disabled={values.consentedAt === null} onClick={() => goTo(position.index + 1)}>
-                {position.index === 0 ? 'Start' : 'Next'}
-              </Button>
-            )}
-          </div>
-        </footer>
+          >
+            <p role='alert' className='text-sm text-destructive not-empty:pb-3'>
+              {error}
+            </p>
+            <div className='flex items-center justify-between gap-3'>
+              {!isWelcome && (
+                <Button variant='ghost' size='lg' disabled={isSending} onClick={() => goTo(position.index - 1)}>
+                  <ArrowLeftIcon />
+                  Back
+                </Button>
+              )}
+              {!isWelcome && (
+                <span className='hidden text-sm text-muted-foreground tabular-nums lg:block'>
+                  {rated} of {total} rated
+                </span>
+              )}
+              {isLast ? (
+                <Button size='lg' disabled={missing.length > 0 || isSending} onClick={send}>
+                  {isSending ? 'Submitting…' : 'Submit answers'}
+                </Button>
+              ) : (
+                <Button
+                  size='lg'
+                  className={cn(isWelcome && 'w-full sm:ml-auto sm:w-auto sm:min-w-40')}
+                  disabled={values.consentedAt === null}
+                  onClick={() => goTo(position.index + 1)}
+                >
+                  {isWelcome ? 'Start' : 'Next'}
+                </Button>
+              )}
+            </div>
+          </footer>
+        </div>
       </div>
     </MotionConfig>
   )
@@ -376,12 +443,13 @@ const pane = {
 
 type StepPaneProps = {
   title: string
+  position: string | null
   direction: number
   focusId: string | null
   children: React.ReactNode
 }
 
-const StepPane = ({ title, direction, focusId, children }: StepPaneProps) => {
+const StepPane = ({ title, position, direction, focusId, children }: StepPaneProps) => {
   const heading = useRef<HTMLHeadingElement>(null)
 
   // Each step mounts fresh: start at its top, or at the question chosen on the review step.
@@ -403,11 +471,16 @@ const StepPane = ({ title, direction, focusId, children }: StepPaneProps) => {
       initial='enter'
       animate='center'
       exit='exit'
-      transition={{ duration: 0.12 }}
+      transition={{ duration: 0.16, ease: 'easeOut' }}
     >
-      <h1 ref={heading} tabIndex={-1} className='mb-5 text-3xl font-semibold tracking-tight text-balance'>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className='text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl'
+      >
         {title}
       </h1>
+      <p className='mt-2 mb-8 text-muted-foreground'>{position}</p>
       {children}
     </motion.div>
   )

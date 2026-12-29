@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto'
 import { refresh } from 'next/cache'
 import { z } from 'zod'
-import { requireTeam } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth'
 import { findMissingStudyDetails, GROUP_VALUES } from '@/lib/instrument-schema'
 import { getLiveInstrument } from '@/lib/instruments'
 import { prisma } from '@/lib/prisma'
@@ -16,7 +16,7 @@ const createSchema = z.object({
 
 /** Returns a message when nothing was created, or null when it worked. */
 export async function createInvites(input: z.infer<typeof createSchema>): Promise<string | null> {
-  await requireTeam()
+  await requireAdmin()
   const parsed = createSchema.safeParse(input)
   if (!parsed.success) return 'Choose between 1 and 50 links.'
   const { group, count, isTest } = parsed.data
@@ -37,7 +37,7 @@ export async function createInvites(input: z.infer<typeof createSchema>): Promis
 
 /** Closes a link nobody has answered. */
 export async function closeInvite(id: string) {
-  await requireTeam()
+  await requireAdmin()
   await prisma.invite.updateMany({
     where: { id: z.string().parse(id), deleted: false, response: null },
     data: { deleted: true }
@@ -47,7 +47,7 @@ export async function closeInvite(id: string) {
 
 /** Takes a response out of the results. The row stays in the database, and its link stays used. */
 export async function removeResponse(inviteId: string) {
-  await requireTeam()
+  await requireAdmin()
   await prisma.response.updateMany({
     where: { inviteId: z.string().parse(inviteId), deleted: false },
     data: { deleted: true }

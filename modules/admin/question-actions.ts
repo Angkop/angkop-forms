@@ -1,7 +1,7 @@
 'use server'
 
 import { refresh } from 'next/cache'
-import { requireTeam } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth'
 import { findProblems, instrumentContentSchema, type InstrumentContent } from '@/lib/instrument-schema'
 import { getDraft } from '@/lib/instruments'
 import { prisma } from '@/lib/prisma'
@@ -13,7 +13,7 @@ export type DraftRef = { id: string; updatedAt: string } | null
 const CONFLICT = 'Someone else on the team changed this draft. Copy anything you need, then reload to see theirs.'
 
 export async function saveDraft(content: InstrumentContent, base: DraftRef): Promise<SaveResult> {
-  await requireTeam()
+  await requireAdmin()
   const parsed = instrumentContentSchema.safeParse(content)
   if (!parsed.success) return { ok: false, message: 'Some text is too long to save. Shorten it and try again.' }
 
@@ -34,7 +34,7 @@ export async function saveDraft(content: InstrumentContent, base: DraftRef): Pro
 
 /** Makes the draft the version respondents see. Returns a message if it could not. */
 export async function publishDraft(base: NonNullable<DraftRef>): Promise<string | null> {
-  await requireTeam()
+  await requireAdmin()
   const draft = await getDraft()
   if (!draft || draft.id !== base.id || draft.updatedAt !== base.updatedAt) return CONFLICT
   const problems = findProblems(draft.content)
@@ -51,7 +51,7 @@ export async function publishDraft(base: NonNullable<DraftRef>): Promise<string 
 }
 
 export async function discardDraft(base: NonNullable<DraftRef>) {
-  await requireTeam()
+  await requireAdmin()
   await prisma.instrument.updateMany({ where: { id: base.id, status: 'DRAFT' }, data: { deleted: true } })
   refresh()
 }

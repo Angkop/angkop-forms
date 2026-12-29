@@ -17,6 +17,22 @@ enum InstrumentStatus {
   PUBLISHED
 }
 
+enum Role {
+  ADMIN
+  RESPONDER
+}
+
+/// What a login may do. Only ADMIN opens /admin. A login without a row here can do nothing.
+/// People who answer the survey need no login: their personal link (Invite) lets them in.
+model User {
+  id        String   @id @db.Uuid // the login's id in Supabase Auth
+  email     String   @unique
+  role      Role     @default(RESPONDER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deleted   Boolean  @default(false)
+}
+
 /// One version of the whole questionnaire. A published version never changes: editing makes a draft,
 /// and publishing the draft makes the next version. Every response points at the version it answered.
 model Instrument {

@@ -1,23 +1,44 @@
-import { Input } from '@/components/ui/field'
-import { MAX_SHORT_TEXT, type ProfileField as Field } from '@/lib/instrument-schema'
+import { useState } from 'react'
+import { Input } from '@/components/ui/input'
+import { isAnswered, isTyped, MAX_SHORT_TEXT, type ProfileField as Field } from '@/lib/instrument-schema'
+import { ChoiceRow } from './choice-row'
 
 type Props = { field: Field; value: string | string[] | undefined; onChange: (value: string | string[]) => void }
 
+const heading = 'text-lg font-medium sm:text-xl'
+
 export const ProfileField = ({ field, value, onChange }: Props) => {
   const id = `field-${field.id}`
-  if (field.type === 'text') {
+  const [hasLeft, setHasLeft] = useState(false)
+
+  if (isTyped(field)) {
+    const text = typeof value === 'string' ? value : ''
+    const isEmail = field.type === 'email'
+    // Waits until the person leaves the box, so it never complains about a half-typed address.
+    const isInvalid = isEmail && hasLeft && text.trim() !== '' && !isAnswered(field, text)
     return (
       <div>
-        <label htmlFor={id} className='text-lg font-medium'>
+        <label htmlFor={id} className={heading}>
           {field.label}
         </label>
         <Input
           id={id}
-          className='mt-3 h-12 scroll-mt-32 sm:text-base'
+          type={isEmail ? 'email' : 'text'}
+          autoComplete={isEmail ? 'email' : field.type === 'name' ? 'name' : undefined}
+          placeholder={isEmail ? 'name@example.com' : undefined}
+          className='mt-4 h-13 scroll-mt-32 rounded-xl px-4 md:text-base'
           maxLength={MAX_SHORT_TEXT}
-          value={typeof value === 'string' ? value : ''}
+          value={text}
+          aria-invalid={isInvalid}
+          aria-describedby={isInvalid ? `${id}-problem` : undefined}
+          onBlur={() => setHasLeft(true)}
           onChange={(event) => onChange(event.target.value)}
         />
+        {isInvalid && (
+          <p id={`${id}-problem`} role='alert' className='mt-2 text-sm text-destructive'>
+            Enter a full email address, like name@example.com.
+          </p>
+        )}
       </div>
     )
   }
@@ -28,24 +49,20 @@ export const ProfileField = ({ field, value, onChange }: Props) => {
     onChange(chosen.includes(option) ? chosen.filter((entry) => entry !== option) : [...chosen, option])
   }
   return (
-    <fieldset id={id} tabIndex={-1} className='scroll-mt-24 outline-none'>
-      <legend className='text-lg font-medium'>{field.label}</legend>
-      {field.type === 'multi' && <p className='text-sm text-muted-foreground'>Choose all that apply.</p>}
-      <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+    <fieldset id={id} tabIndex={-1} className='scroll-mt-28 outline-none'>
+      <legend className={heading}>{field.label}</legend>
+      {field.type === 'multi' && <p className='mt-1 text-muted-foreground'>Choose all that apply.</p>}
+      <div className='mt-4 grid gap-2 sm:grid-cols-2'>
         {field.options.map((option) => (
-          <label
+          <ChoiceRow
             key={option}
-            className='flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-input px-4 py-2 hover:bg-accent has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary'
+            type={field.type === 'single' ? 'radio' : 'checkbox'}
+            name={field.id}
+            checked={chosen.includes(option)}
+            onChange={() => toggle(option)}
           >
-            <input
-              type={field.type === 'single' ? 'radio' : 'checkbox'}
-              className='size-4 shrink-0 accent-primary outline-none'
-              name={field.id}
-              checked={chosen.includes(option)}
-              onChange={() => toggle(option)}
-            />
             {option}
-          </label>
+          </ChoiceRow>
         ))}
       </div>
     </fieldset>

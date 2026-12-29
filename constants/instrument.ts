@@ -36,7 +36,7 @@ export const SEED_INSTRUMENT: InstrumentContent = {
   welcome:
     'Thank you for helping us evaluate Angkop, a job matching and career recommendation system. You will try the app first, then rate it on a 5-point scale.',
   consent:
-    'We are BS Computer Science students of Lyceum of Alabang evaluating Angkop, our thesis project. This survey asks for a short background profile and your ratings of the system. Participation is voluntary, and you may stop at any time before submitting. We do not ask for your name or email address in this survey. Each link has a code so that it can be used only once; the team keeps a private record of who received each code. Responses are used only for this study, reported as group results, and handled in accordance with the Data Privacy Act of 2012 (RA 10173).',
+    'We are BS Computer Science students of Lyceum of Alabang evaluating Angkop, our thesis project. This survey asks for a short background profile and your ratings of the system. Participation is voluntary, and you may stop at any time before submitting. We ask for your name and email address so that the team can confirm who answered and contact you about your response. Only the research team can see them, and they are never published. Each link has a code so that it can be used only once; the team keeps a private record of who received each code. Responses are used only for this study, reported as group results, and handled in accordance with the Data Privacy Act of 2012 (RA 10173).',
   contact: '',
   retainUntil: '',
   appUrl: '',
@@ -45,12 +45,14 @@ export const SEED_INSTRUMENT: InstrumentContent = {
     { id: 'taskProfile', text: 'Sign in and complete a profile', audience: 'BOTH' },
     { id: 'taskMatches', text: 'Open the ranked matches and read one match score', audience: 'BOTH' },
     { id: 'taskSave', text: 'Save a job and change its application status', audience: 'BOTH' },
-    { id: 'taskSkillGap', text: 'Open the Skill Gap page and view a recommended course', audience: 'BOTH' },
+    { id: 'taskSkillGap', text: 'Open the Skill Gaps page and view a recommended course', audience: 'BOTH' },
     { id: 'taskLetter', text: 'Generate and edit a cover letter', audience: 'BOTH' },
     { id: 'taskExtension', text: 'View a match score through the browser extension (on a desktop)', audience: 'BOTH' },
     { id: 'taskCode', text: 'Review the architecture and source code, or attend a walkthrough', audience: 'EXPERT' }
   ],
   profile: [
+    { id: 'name', label: 'Full name', type: 'name', options: [], audience: 'BOTH' },
+    { id: 'email', label: 'Email address', type: 'email', options: [], audience: 'BOTH' },
     {
       id: 'ageRange',
       label: 'Age range',
@@ -127,7 +129,7 @@ export const SEED_INSTRUMENT: InstrumentContent = {
         item(
           'CO3',
           'Interoperability',
-          'Jobs I save through the browser extension appear correctly in the Angkop dashboard.'
+          'Jobs I save through the browser extension appear correctly on my Applications page in Angkop.'
         ),
         item(
           'CO4',

@@ -13,7 +13,7 @@ const task = z.object({ id, text: line, audience })
 const profileField = z.object({
   id,
   label: line,
-  type: z.enum(['text', 'single', 'multi']),
+  type: z.enum(['text', 'name', 'email', 'single', 'multi']),
   options: z.array(line).max(30),
   audience
 })
@@ -49,6 +49,24 @@ export type InstrumentContent = z.infer<typeof instrumentContentSchema>
 export type Criterion = InstrumentContent['criteria'][number]
 export type RatingItem = Criterion['items'][number]
 export type ProfileField = InstrumentContent['profile'][number]
+
+/** Questions answered by typing rather than choosing. */
+export const isTyped = (field: ProfileField) => field.type !== 'single' && field.type !== 'multi'
+
+/** Questions whose answer says who the person is. Exports without names leave these out. */
+export const isIdentifying = (field: ProfileField) => field.type === 'name' || field.type === 'email'
+
+export type Identity = { name: string | null; email: string | null }
+
+/** Who gave this response, as far as that version of the questions asked. */
+export function identify(content: InstrumentContent, profile: Record<string, string | string[]>): Identity {
+  const find = (type: 'name' | 'email') => {
+    const field = content.profile.find((entry) => entry.type === type)
+    const value = field && profile[field.id]
+    return typeof value === 'string' ? value : null
+  }
+  return { name: find('name'), email: find('email') }
+}
 
 export const isFor = (entry: { audience: Audience }, group: RespondentGroup) =>
   entry.audience === 'BOTH' || entry.audience === group
@@ -96,10 +114,14 @@ export function findProblems(content: InstrumentContent): string[] {
   for (const field of content.profile) {
     const name = field.label || 'without a label'
     if (!field.label) problems.push('A background question has no label.')
-    if (field.type === 'text') continue
+    if (isTyped(field)) continue
     const options = field.options.filter(Boolean)
     if (options.length < 2) problems.push(`Background question "${name}" needs at least two choices.`)
     if (new Set(options).size !== options.length) problems.push(`Background question "${name}" repeats a choice.`)
+  }
+
+  if (content.profile.some(isIdentifying) && /not ask for your (name|email)/i.test(content.consent)) {
+    problems.push('The consent text says you do not ask for a name or email address, but a background question does.')
   }
 
   const codes = new Set<string>()
@@ -138,6 +160,15 @@ export function findProblems(content: InstrumentContent): string[] {
 export const MAX_SHORT_TEXT = 200
 export const MAX_COMMENT = 2000
 
+const emailAddress = z.string().trim().toLowerCase().max(MAX_SHORT_TEXT).pipe(z.email())
+
+/** Whether a background question has an answer that can be submitted. */
+export function isAnswered(field: ProfileField, value: string | string[] | undefined) {
+  if (value === undefined) return false
+  if (field.type === 'email') return emailAddress.safeParse(value).success
+  return typeof value === 'string' ? value.trim() !== '' : value.length > 0
+}
+
 /** Validates one respondent's submission. Built from the questionnaire, so it accepts exactly the
     items and choices that group was asked, in the browser and again on the server. */
 export function buildSubmissionSchema(content: InstrumentContent, group: RespondentGroup) {
@@ -146,7 +177,9 @@ export function buildSubmissionSchema(content: InstrumentContent, group: Respond
   const profile = Object.fromEntries(
     view.profile.map((field) => {
       const choice = z.string().refine((value) => field.options.includes(value))
-      if (field.type === 'text') return [field.id, z.string().trim().min(1).max(MAX_SHORT_TEXT)]
+      if (field.type === 'email') return [field.id, emailAddress]
+      if (field.type === 'text' || field.type === 'name')
+        return [field.id, z.string().trim().min(1).max(MAX_SHORT_TEXT)]
       if (field.type === 'single') return [field.id, choice]
       const unique = (values: string[]) => new Set(values).size === values.length
       return [field.id, z.array(choice).min(1).refine(unique)]

@@ -1,4 +1,4 @@
-import type { InstrumentContent, RespondentGroup } from './instrument-schema'
+import { isTyped, type InstrumentContent, type RespondentGroup } from './instrument-schema'
 
 type Submitted = { group: RespondentGroup; submittedAt: Date; profile: Record<string, string | string[]> }
 
@@ -37,7 +37,7 @@ export type Breakdown = {
 /** How many people picked each choice. A choice since removed from the question still shows if it was used. */
 export function breakdowns(content: InstrumentContent, responses: Submitted[]): Breakdown[] {
   return content.profile
-    .filter((field) => field.type !== 'text')
+    .filter((field) => !isTyped(field))
     .map((field) => {
       const answered = responses.filter((response) => response.profile[field.id] !== undefined)
       const picked = answered.flatMap((response) => response.profile[field.id])

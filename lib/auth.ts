@@ -1,24 +1,26 @@
 import 'server-only'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
+import { prisma } from './prisma'
 import { createSupabase } from './supabase'
 
-export function isTeamEmail(email: string | undefined) {
-  if (!email) return false
-  const allowed = (process.env.ADMIN_EMAILS ?? '').split(',').map((entry) => entry.trim().toLowerCase())
-  return allowed.filter(Boolean).includes(email.toLowerCase())
+/** Roles are in the database, by login id rather than email, so signing up with an admin's address gains nothing. */
+export async function isAdmin(userId: string) {
+  const user = await prisma.user.findFirst({ where: { id: userId, role: 'ADMIN', deleted: false } })
+  return user !== null
 }
 
-/** The signed-in team member's email, or null. Asks Supabase to verify the session every request. */
-export const getTeamEmail = cache(async () => {
+/** The signed-in admin's email, or null. Checks the session and the role on every request. */
+export const getAdminEmail = cache(async () => {
   const supabase = await createSupabase()
   const { data } = await supabase.auth.getUser()
-  return isTeamEmail(data.user?.email) ? (data.user?.email ?? null) : null
+  if (!data.user || !(await isAdmin(data.user.id))) return null
+  return data.user.email ?? null
 })
 
 /** Call first in every admin page, action and export. A layout check alone would not protect them. */
-export async function requireTeam() {
-  const email = await getTeamEmail()
+export async function requireAdmin() {
+  const email = await getAdminEmail()
   if (!email) redirect('/admin/login')
   return email
 }

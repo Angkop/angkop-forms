@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 
 /** One hue from light to dark for 1 to 5. */
-const SHADES = ['bg-slate-300', 'bg-slate-400', 'bg-slate-500', 'bg-slate-700', 'bg-slate-900']
+const SHADES = ['bg-emerald-200', 'bg-emerald-400', 'bg-emerald-600', 'bg-emerald-800', 'bg-emerald-950']
 
 export const SpreadLegend = ({ scale }: { scale: string[] }) => (
   <ul className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>

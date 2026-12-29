@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ISO_25010_2011, SEED_INSTRUMENT } from '@/constants/instrument'
 import { toCsv } from '@/lib/csv'
+import { toPrintable } from '@/lib/printable-text'
 import {
   allItems,
   buildSubmissionSchema,
@@ -20,7 +21,14 @@ const ready: InstrumentContent = {
 const valid = {
   instrumentId: 'v1',
   consentedAt: new Date().toISOString(),
-  profile: { ageRange: '21–23', status: 'Student', field: 'Nursing', platforms: ['Indeed'] },
+  profile: {
+    name: 'Ana Cruz',
+    email: 'ana@example.com',
+    ageRange: '21–23',
+    status: 'Student',
+    field: 'Nursing',
+    platforms: ['Indeed']
+  },
   answers: Object.fromEntries(allItems(forGroup(ready, 'JOB_SEEKER')).map((item) => [item.code, 4])),
   comments: { mostUseful: '' }
 }
@@ -77,8 +85,30 @@ describe('submission', () => {
   })
 })
 
+describe('email question', () => {
+  const schema = buildSubmissionSchema(ready, 'JOB_SEEKER')
+  const send = (email: string) => schema.safeParse({ ...valid, profile: { ...valid.profile, email } })
+
+  it('tidies a valid address and rejects an incomplete one', () => {
+    expect(send(' Ana@Example.com ').data?.profile.email).toBe('ana@example.com')
+    expect(send('ana@example').success).toBe(false)
+    expect(send('').success).toBe(false)
+  })
+
+  it('blocks publishing while the consent text denies it', () => {
+    const consent = 'We do not ask for your name or email address in this survey.'
+    expect(findProblems({ ...ready, consent })).toHaveLength(1)
+  })
+})
+
 describe('toCsv', () => {
   it('quotes text and disarms formulas', () => {
     expect(toCsv([['a,b', 'say "hi"', '=1+1', '-2', 5]])).toBe(`\uFEFF"a,b","say ""hi""",'=1+1,'-2,5\r\n`)
+  })
+})
+
+describe('toPrintable', () => {
+  it('keeps Filipino names, and drops emoji instead of printing wrong letters', () => {
+    expect(toPrintable('Niño Dela Peña 👍 “ok”')).toBe('Niño Dela Peña  “ok”')
   })
 })

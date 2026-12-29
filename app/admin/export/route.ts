@@ -1,40 +1,40 @@
 import type { NextRequest } from 'next/server'
-import { getTeamEmail } from '@/lib/auth'
+import { getAdminEmail } from '@/lib/auth'
 import { toCsv } from '@/lib/csv'
-import { allItems } from '@/lib/instrument-schema'
+import { responseRows } from '@/lib/response-rows'
 import { loadResults } from '@/lib/results-query'
+import { buildXlsx } from '@/lib/results-xlsx'
+import { renderResultsPdf } from '@/modules/admin/results-pdf'
 
+const TYPES = {
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  csv: 'text/csv; charset=utf-8'
+}
+
+/** `?format=pdf|xlsx|csv&names=yes|no&version=2&data=real|test`. Names are left out unless asked for. */
 export async function GET(request: NextRequest) {
-  if (!(await getTeamEmail())) return new Response('Sign in at /admin/login first.', { status: 401 })
-  const loaded = await loadResults(Object.fromEntries(request.nextUrl.searchParams))
+  if (!(await getAdminEmail())) return new Response('Sign in at /admin/login first.', { status: 401 })
+  const query = Object.fromEntries(request.nextUrl.searchParams)
+  const loaded = await loadResults(query)
   if (!loaded) return new Response('There is no published questionnaire yet.', { status: 404 })
   const { selected, isTest, responses } = loaded
-  const { profile, openQuestions } = selected.content
-  const items = allItems(selected.content)
 
-  // Numbered R1, R2… rather than by link, so the file alone cannot be traced to a person.
-  const rows = responses.map((response, index) => [
-    `R${index + 1}`,
-    response.group,
-    selected.version,
-    response.submittedAt.toISOString(),
-    ...profile.map((field) => [response.profile[field.id] ?? ''].flat().join('; ')),
-    ...items.map((item) => response.answers[item.code] ?? ''),
-    ...openQuestions.map((question) => response.comments[question.id] ?? '')
-  ])
-  const header = [
-    'respondent',
-    'group',
-    'questions_version',
-    'submitted_at',
-    ...profile.map((field) => field.label),
-    ...items.map((item) => item.code),
-    ...openQuestions.map((question) => question.label)
-  ]
-  return new Response(toCsv([header, ...rows]), {
+  const format = query.format === 'pdf' || query.format === 'xlsx' ? query.format : 'csv'
+  const hasNames = query.names === 'yes'
+  const options = { content: selected.content, version: selected.version, responses, hasNames }
+
+  const build = {
+    pdf: async () => new Uint8Array(await renderResultsPdf({ ...options, isTest })),
+    xlsx: async () => new Uint8Array(await buildXlsx(options)),
+    csv: async () => toCsv(responseRows(options))
+  }
+  const name = ['angkop-survey', `v${selected.version}`, isTest && 'test', hasNames && 'with-names'].filter(Boolean)
+
+  return new Response(await build[format](), {
     headers: {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="angkop-survey-v${selected.version}${isTest ? '-test' : ''}.csv"`,
+      'Content-Type': TYPES[format],
+      'Content-Disposition': `attachment; filename="${name.join('-')}.${format}"`,
       'Cache-Control': 'no-store'
     }
   })

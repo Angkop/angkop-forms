@@ -1,5 +1,5 @@
 import { GROUP_LABELS, GROUPS } from '@/constants/study'
-import type { Breakdown, Day } from '@/lib/dashboard'
+import type { Breakdown } from '@/lib/dashboard'
 import type { RespondentGroup } from '@/lib/instrument-schema'
 import { formatMean } from '@/lib/scoring'
 import { cn } from '@/lib/utils'
@@ -17,79 +17,26 @@ export const GroupLegend = () => (
   </ul>
 )
 
-const shortDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-
-export const DailyChart = ({ days }: { days: Day[] }) => {
-  const peak = Math.max(1, ...days.map((day) => day.JOB_SEEKER + day.EXPERT))
-  // With many days, only some dates are written out. The hover text always has them.
-  const every = Math.ceil(days.length / 7)
-  return (
-    <ol className='flex h-52 items-stretch gap-1'>
-      {days.map((day, index) => {
-        const total = day.JOB_SEEKER + day.EXPERT
-        const detail = `${shortDate(day.date)}: ${day.JOB_SEEKER} job seekers, ${day.EXPERT} experts`
-        return (
-          <li key={day.date} tabIndex={0} aria-label={detail} className='group relative flex max-w-16 flex-1 flex-col'>
-            <div className='flex flex-1 flex-col items-center justify-end gap-0.5 border-b group-hover:bg-muted'>
-              {total > 0 && <span className='text-xs font-medium tabular-nums'>{total}</span>}
-              {(['EXPERT', 'JOB_SEEKER'] as const).map(
-                (group) =>
-                  day[group] > 0 && (
-                    <span
-                      key={group}
-                      className={cn('w-full max-w-6 first-of-type:rounded-t-sm', FILL[group])}
-                      style={{ height: `${(day[group] / peak) * 80}%` }}
-                    />
-                  )
-              )}
-            </div>
-            <span className='h-5 pt-1 text-center text-2xs whitespace-nowrap text-muted-foreground'>
-              {(days.length - 1 - index) % every === 0 && shortDate(day.date)}
-            </span>
-            <span
-              aria-hidden='true'
-              className={cn(
-                'pointer-events-none absolute top-0 z-10 hidden rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block group-focus:block',
-                index < days.length / 2 ? 'left-0' : 'right-0'
-              )}
-            >
-              {detail}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 export const BreakdownChart = ({ data }: { data: Breakdown }) => {
   const peak = Math.max(1, ...data.choices.map((choice) => choice.count))
   return (
-    <section>
-      <h3 className='font-medium'>{data.label}</h3>
-      <p className='text-sm text-muted-foreground'>
-        {data.asked} {data.asked === 1 ? 'person' : 'people'}
-        {data.isMulti && ', each could choose several'}
-      </p>
-      <dl className='mt-3 grid grid-cols-[minmax(6rem,auto)_1fr] items-center gap-x-3 gap-y-1.5 text-sm'>
-        {data.choices.map((choice) => (
-          <div key={choice.label} className='contents'>
-            <dt>{choice.label}</dt>
-            <dd className='flex items-center gap-2 tabular-nums'>
-              <span
-                className='h-3 rounded-r-sm bg-foreground/60'
-                style={{ width: `${(choice.count / peak) * 70}%`, minWidth: choice.count ? 2 : 0 }}
-              />
-              {choice.count}
-              {choice.count > 0 && (
-                <span className='text-muted-foreground'>{Math.round((choice.count / data.asked) * 100)}%</span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <dl className='grid grid-cols-[minmax(6rem,auto)_1fr] items-center gap-x-3 gap-y-2.5 text-sm'>
+      {data.choices.map((choice) => (
+        <div key={choice.label} className='contents'>
+          <dt>{choice.label}</dt>
+          <dd className='flex items-center gap-2 tabular-nums'>
+            <span
+              className='h-4 rounded-r-md bg-wood'
+              style={{ width: `${(choice.count / peak) * 70}%`, minWidth: choice.count ? 2 : 0 }}
+            />
+            {choice.count}
+            {choice.count > 0 && (
+              <span className='text-muted-foreground'>{Math.round((choice.count / data.asked) * 100)}%</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -122,7 +69,7 @@ export const ComparisonChart = ({ rows }: { rows: ComparisonRow[] }) => (
         <tr key={row.name} className='border-t'>
           <th className='py-2.5 pr-3 text-left font-medium'>{row.name}</th>
           <td className='hidden sm:table-cell' aria-hidden='true'>
-            <span className='relative mx-2 block h-5'>
+            <span className='relative mx-2 block h-6'>
               <span className='absolute inset-x-0 top-1/2 h-px bg-border' />
               {GROUPS.map((group) => {
                 const mean = row[group]
@@ -132,9 +79,9 @@ export const ComparisonChart = ({ rows }: { rows: ComparisonRow[] }) => (
                     key={group}
                     title={`${GROUP_LABELS[group]}: ${formatMean(mean)}`}
                     className={cn(
-                      'absolute top-1/2 size-3 -translate-1/2 ring-2 ring-background',
+                      'absolute size-3 -translate-1/2 ring-2 ring-card',
                       FILL[group],
-                      group === 'EXPERT' ? 'rotate-45' : 'rounded-full'
+                      group === 'EXPERT' ? 'top-[70%] rotate-45' : 'top-[30%] rounded-full'
                     )}
                     style={{ left: `${((mean - 1) / 4) * 100}%` }}
                   />

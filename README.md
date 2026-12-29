@@ -6,28 +6,31 @@ The evaluation survey for Angkop, based on ISO/IEC 25010:2011. Each participant 
 
 1. Create a Supabase project just for the survey, separate from Angkop's.
 2. In Supabase, open **Authentication**, turn off new sign-ups, and add one user with a password for each team member.
-3. Copy `.env.example` to `.env` and fill it in. Only emails in `ADMIN_EMAILS` can open `/admin`.
+3. Copy `.env.example` to `.env` and fill it in. Then give yourself access with `pnpm role you@example.com admin`.
 4. Run:
 
    ```sh
    pnpm install
-   pnpm db:migrate   # creates the tables
-   pnpm db:seed      # adds the ISO/IEC 25010:2011 questions as version 1
+   pnpm db:setup     # creates the tables and adds the ISO/IEC 25010:2011 questions as version 1
    pnpm dev
    ```
 
 5. Sign in at `/admin`.
 
-`pnpm db:seed` does nothing if a questionnaire already exists, so it is safe to run again.
+`pnpm db:setup` leaves the questions alone if a questionnaire already exists, so it is safe to run again.
 
 ## Team pages
 
-| Page               | What it does                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `/admin`           | How many people answered in each group, responses per day, scores so far, who answered |
-| `/admin/invites`   | Create, copy and close links. Test links are never counted                             |
-| `/admin/results`   | Mean, SD and interpretation for every item, plus comments and the CSV download         |
-| `/admin/questions` | Edit every question, the scale, tasks and consent text                                 |
+| Page               | What it does                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `/admin`           | How many people answered in each group, responses per day, scores so far, who answered                           |
+| `/admin/invites`   | Create, copy and close links. Test links are never counted                                                       |
+| `/admin/results`   | Scores for every item, who answered and what they said, and exports to PDF, Excel and CSV, with or without names |
+| `/admin/questions` | Edit every question, the scale, tasks and consent text                                                           |
+
+## Trying it as a tester
+
+Open `/components-playground`. It shows the survey as a job seeker or an expert sees it, plus the thank-you and bad-link pages. It needs no sign-in or link, and nothing you enter is saved.
 
 ## Changing the questions
 
@@ -44,3 +47,14 @@ pnpm test && pnpm type-check && pnpm lint
 ```
 
 Nothing is hard-deleted: closing a link or removing a response sets `deleted: true`.
+
+## Who can open /admin
+
+Roles are in the `User` table. `ADMIN` opens `/admin`; `RESPONDER` does not. People who answer the survey need no login, only their link.
+
+```
+pnpm role person@example.com admin      # make an admin, creating the login if there is none
+pnpm role person@example.com responder  # take admin access away
+```
+
+For a new login, the command asks for a password. Changes apply right away, with no redeploy.

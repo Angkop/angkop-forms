@@ -10,17 +10,14 @@ import { formatMean, interpret } from '@/lib/scoring'
 import { ConfirmButton } from './confirm-button'
 import { removeResponses } from './invite-actions'
 
-type Participant = { id: string; name: string | null; email: string | null; answeredAt: string; score: number | null }
-type Total = { label: string; count: number; mean: number | null }
+/** One mean per characteristic, then the overall mean. */
+type Means = (number | null)[]
+type Participant = { id: string; name: string | null; email: string | null; answeredAt: string; means: Means }
+type Total = { label: string; count: number; means: Means }
 
-const Score = ({ mean }: { mean: number | null }) => (
-  <>
-    <span className='font-medium tabular-nums'>{formatMean(mean)}</span>{' '}
-    <span className='text-muted-foreground'>{interpret(mean)}</span>
-  </>
-)
+type Props = { characteristics: string[]; participants: Participant[]; totals: Total[] }
 
-export const ParticipantsTable = ({ participants, totals }: { participants: Participant[]; totals: Total[] }) => {
+export const ParticipantsTable = ({ characteristics, participants, totals }: Props) => {
   const [picked, setPicked] = useState<string[]>([])
   const [isPending, start] = useTransition()
 
@@ -73,11 +70,15 @@ export const ParticipantsTable = ({ participants, totals }: { participants: Part
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Time answered</TableHead>
-              <TableHead>Score</TableHead>
+              {[...characteristics, 'Overall'].map((name) => (
+                <TableHead key={name} className='h-auto min-w-24 py-2 text-right text-xs whitespace-normal'>
+                  {name}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {participants.map(({ id, name, email, answeredAt, score }) => {
+            {participants.map(({ id, name, email, answeredAt, means }) => {
               const isPicked = picked.includes(id)
               return (
                 <TableRow key={id} data-state={isPicked ? 'selected' : undefined}>
@@ -95,9 +96,11 @@ export const ParticipantsTable = ({ participants, totals }: { participants: Part
                   <TableCell className='font-medium'>{name ?? 'Not asked'}</TableCell>
                   <TableCell>{email ?? 'Not asked'}</TableCell>
                   <TableCell>{answeredAt}</TableCell>
-                  <TableCell>
-                    <Score mean={score} />
-                  </TableCell>
+                  {means.map((mean, index) => (
+                    <TableCell key={index} className='text-right tabular-nums'>
+                      {formatMean(mean)}
+                    </TableCell>
+                  ))}
                 </TableRow>
               )
             })}
@@ -105,16 +108,19 @@ export const ParticipantsTable = ({ participants, totals }: { participants: Part
           <TableFooter className='border-t-0 bg-transparent'>
             {/* The gap that sets the means apart from the people. */}
             <tr aria-hidden='true'>
-              <td colSpan={5} className='h-5 p-0' />
+              <td colSpan={5 + characteristics.length} className='h-5 p-0' />
             </tr>
-            {totals.map(({ label, count, mean }) => (
+            {totals.map(({ label, count, means }) => (
               <TableRow key={label} className='bg-muted/50'>
                 <TableCell colSpan={4} className='px-3 py-4'>
-                  {label} <span className='font-normal text-muted-foreground'>(n = {count})</span>
+                  {label} mean <span className='font-normal text-muted-foreground'>(n = {count})</span>
                 </TableCell>
-                <TableCell className='py-4'>
-                  <Score mean={mean} />
-                </TableCell>
+                {means.map((mean, index) => (
+                  <TableCell key={index} className='py-4 text-right tabular-nums'>
+                    {formatMean(mean)}
+                    <span className='block text-xs font-normal text-muted-foreground'>{interpret(mean)}</span>
+                  </TableCell>
+                ))}
               </TableRow>
             ))}
           </TableFooter>

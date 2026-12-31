@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { GROUP_LABELS, GROUPS } from '@/constants/study'
 import { requireAdmin } from '@/lib/auth'
 import { identify } from '@/lib/instrument-schema'
@@ -84,19 +84,27 @@ export default async function ResultsPage({ searchParams }: Props) {
         <PeopleTable content={content} responses={shown} />
       ) : (
         <>
-          <div className='grid gap-6 lg:grid-cols-2'>
-            <section className='flex flex-col justify-center rounded-2xl bg-forest p-6 text-white sm:p-8'>
-              <h2 className='text-emerald-50/85'>Overall mean</h2>
-              <p className='mt-1 flex flex-wrap items-baseline gap-x-4'>
-                <span className='font-heading text-6xl font-semibold tabular-nums' data-testid='overall'>
-                  {formatMean(results.overall)}
-                </span>
-                <span className='text-xl'>{interpret(results.overall)}</span>
-              </p>
-              <p className='mt-3 text-sm text-emerald-50/85'>
-                Out of 5, from {shown.length} {shown.length === 1 ? 'person' : 'people'}.
-              </p>
-            </section>
+          <div className='grid items-start gap-6 lg:grid-cols-[3fr_2fr]'>
+            <Card>
+              <CardHeader>
+                <CardTitle className='text-xl font-semibold'>
+                  <h2>Mean for each characteristic</h2>
+                </CardTitle>
+                <CardDescription>
+                  Weighted mean out of 5, from {shown.length} {shown.length === 1 ? 'person' : 'people'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='text-base'>
+                <MeansChart rows={results.criteria.map(({ id, name, mean }) => ({ id, label: name, mean }))} />
+                <p className='mt-6 flex justify-between gap-4 border-t pt-4 text-sm text-muted-foreground'>
+                  Overall mean, the average of the characteristics above
+                  <span className='shrink-0' data-testid='overall'>
+                    <span className='font-semibold text-foreground tabular-nums'>{formatMean(results.overall)}</span>{' '}
+                    {interpret(results.overall)}
+                  </span>
+                </p>
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle className='text-xl font-semibold'>
@@ -108,17 +116,6 @@ export default async function ResultsPage({ searchParams }: Props) {
               </CardContent>
             </Card>
           </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className='text-xl font-semibold'>
-                <h2>Mean for each characteristic</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='text-base'>
-              <MeansChart rows={results.criteria.map(({ id, name, mean }) => ({ id, label: name, mean }))} />
-            </CardContent>
-          </Card>
 
           <Card>
             <CardHeader>

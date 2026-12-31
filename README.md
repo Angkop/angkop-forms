@@ -25,13 +25,22 @@ The evaluation survey for Angkop, based on ISO/IEC 25010:2011. Each participant 
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/admin`              | How many people answered in each group, responses per day, scores so far, who answered                                                             |
 | `/admin/invites`      | Create, copy and delete links. Test links are never counted                                                                                        |
-| `/admin/participants` | Name, email, time answered and score of everyone who answered, the grand mean, and removing people                                                 |
+| `/admin/participants` | Name, email, time answered and mean per characteristic of everyone who answered, the means per group, and removing people                          |
 | `/admin/results`      | Charts of the scores, who answered and what they said. Exports to PDF, Excel (with charts) and CSV hold the group on screen, with or without names |
 | `/admin/questions`    | Edit every question, the scale, tasks and consent text                                                                                             |
 
 ## Trying it as a tester
 
 Open `/components-playground`. It shows the survey as a job seeker or an expert sees it, plus the thank-you and bad-link pages. It needs no sign-in or link, and nothing you enter is saved.
+
+## Trying the results with sample answers
+
+```sh
+pnpm sample           # adds 30 job seekers and 10 experts with made-up answers
+pnpm sample remove    # takes them out again
+```
+
+They go into the database in `.env` as test responses, so they never count. Choose **Test** on the Results and Participants pages to see them.
 
 ## Changing the questions
 

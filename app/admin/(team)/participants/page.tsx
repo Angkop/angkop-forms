@@ -2,21 +2,30 @@ import type { Metadata } from 'next'
 import { Card, CardContent } from '@/components/ui/card'
 import { GROUP_LABELS, GROUPS, TIME_ZONE } from '@/constants/study'
 import { requireAdmin } from '@/lib/auth'
-import { allItems, identify } from '@/lib/instrument-schema'
-import { getLiveInstrument } from '@/lib/instruments'
-import { getResponses } from '@/lib/responses'
+import { identify } from '@/lib/instrument-schema'
+import type { SurveyResponse } from '@/lib/responses'
+import { loadResults } from '@/lib/results-query'
 import { score } from '@/lib/scoring'
 import { PageHeading } from '@/modules/admin/page-heading'
 import { ParticipantsTable } from '@/modules/admin/participants-table'
+import { SegmentedLinks } from '@/modules/admin/segmented-links'
 
 export const metadata: Metadata = { title: 'Participants' }
 
-/** Everyone who really answered, newest first, with the same means as the results page. */
-export default async function ParticipantsPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+/** Everyone who answered, newest first, with the same means as the results page. */
+export default async function ParticipantsPage({ searchParams }: Props) {
   await requireAdmin()
-  const [live, responses] = await Promise.all([getLiveInstrument(), getResponses({ isTest: false })])
-  if (!live) return <p>There is no questionnaire yet.</p>
-  const { content } = live
+  const loaded = await loadResults(await searchParams)
+  if (!loaded) return <p>There is no questionnaire yet.</p>
+  const { content, isTest, responses } = loaded
+
+  /** The mean of every characteristic in the questionnaire's order, then the overall mean. */
+  const meansOf = (own: SurveyResponse[]) => {
+    const { criteria, overall } = score(content, own)
+    return [...content.criteria.map(({ id }) => criteria.find((entry) => entry.id === id)?.mean ?? null), overall]
+  }
 
   const participants = responses.toReversed().map((response) => ({
     id: response.id,
@@ -26,36 +35,43 @@ export default async function ParticipantsPage() {
       dateStyle: 'medium',
       timeStyle: 'short'
     }),
-    score: score(content, [response]).overall
+    means: meansOf([response])
   }))
 
   const byGroup = GROUPS.map((group) => {
     const own = responses.filter((response) => response.group === group)
-    return { label: `${GROUP_LABELS[group]} mean`, count: own.length, mean: score(content, own).overall }
+    return { label: GROUP_LABELS[group], count: own.length, means: meansOf(own) }
   }).filter(({ count }) => count > 0)
-  const hasBoth = byGroup.length > 1
-  const isUneven = hasBoth && allItems(content).some((item) => item.audience !== 'BOTH')
-  const grand = { label: 'Grand mean', count: responses.length, mean: score(content, responses).overall }
+  const everyone = { label: 'Everyone', count: responses.length, means: meansOf(responses) }
 
   return (
     <div className='space-y-6'>
       <PageHeading title='Participants'>
-        Everyone who answered the survey, with a score from 1 to 5. Test responses are left out.
+        {isTest ? 'Test responses, which never count.' : 'Everyone who answered the survey.'} Each number is a mean from
+        1 to 5.
       </PageHeading>
+      <div className='flex'>
+        <SegmentedLinks
+          label='Kind of response'
+          links={[
+            { href: '?data=real', label: 'Real', isActive: !isTest },
+            { href: '?data=test', label: 'Test', isActive: isTest }
+          ]}
+        />
+      </div>
       {participants.length === 0 ? (
         <Card>
           <CardContent className='py-10 text-center text-base text-muted-foreground'>
-            No one has answered yet.
+            {isTest ? 'No test responses yet.' : 'No one has answered yet.'}
           </CardContent>
         </Card>
       ) : (
-        <ParticipantsTable participants={participants} totals={hasBoth ? [...byGroup, grand] : [grand]} />
-      )}
-      {isUneven && (
-        <p className='max-w-prose text-sm text-muted-foreground'>
-          The grand mean is worked out from all the ratings, the same as Everyone in Results. It can differ a little
-          from a plain average of the scores above, because some items are rated by one group only.
-        </p>
+        <ParticipantsTable
+          key={String(isTest)}
+          characteristics={content.criteria.map(({ name }) => name)}
+          participants={participants}
+          totals={byGroup.length > 1 ? [...byGroup, everyone] : byGroup}
+        />
       )}
     </div>
   )

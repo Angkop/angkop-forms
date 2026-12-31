@@ -36,9 +36,13 @@ Example: a characteristic got one 3, four 4s and five 5s.
 
 The mean is rounded to two decimals first, then matched to a range.
 
+### Where to see it
+
+The mean for each characteristic is the paper's result. It is first on the Results page, in the Summary sheet of the Excel file, and in the bottom rows of the Participants page, where every participant also has a mean for each characteristic.
+
 ## What the app adds
 
-The paper does not define these. Add them to the paper if you report them.
+The paper does not define these. Leave them out of it, or define them there first.
 
 | Number            | How it is worked out                                                            |
 | ----------------- | ------------------------------------------------------------------------------- |
@@ -46,12 +50,10 @@ The paper does not define these. Add them to the paper if you report them.
 | SD                | Sample standard deviation (n − 1) of one statement's ratings                    |
 | Overall mean      | The average of the characteristic means, so each characteristic counts the same |
 | Participant score | The overall mean of that one person's answers                                   |
-| Group mean        | The overall mean of everyone in that group                                      |
-| Grand mean        | The overall mean of everyone. The same number as Results > Everyone             |
 
 Both groups rate the same 14 statements, so every score covers all seven characteristics.
 
-The grand mean leans toward job seekers, since there are more of them. Report the two groups separately, and label the grand mean as combined.
+The means for everyone lean toward job seekers, since there are more of them. Report the two groups separately, and label the means for everyone as combined.
 
 Test responses and removed participants are never counted. Participant names and scores are for the team only.
 
@@ -59,7 +61,7 @@ Test responses and removed participants are never counted. Participant names and
 
 On December 31, 2026, the app was compared with a separate calculation written from the paper's own wording: 300 made-up surveys of 30 job seekers and 10 experts. Every characteristic mean and interpretation matched, for each group and for everyone.
 
-While each characteristic has two statements and every question is required, the overall mean is also the plain average of all ratings, and the grand mean is the plain average of the participants' scores. All the ways of averaging give the same number.
+While each characteristic has two statements and every question is required, the overall mean is also the plain average of all ratings, and the overall mean for everyone is the plain average of the participants' scores. All the ways of averaging give the same number.
 
 ## How the survey follows the paper
 

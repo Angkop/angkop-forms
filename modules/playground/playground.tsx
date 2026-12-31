@@ -19,9 +19,9 @@ const SCREENS: { value: Screen; label: string }[] = [
   { value: 'BROKEN', label: 'Bad link' }
 ]
 
-type Props = { instrumentId: string; jobSeeker: InstrumentContent; expert: InstrumentContent }
+type Props = { revision: string; jobSeeker: InstrumentContent; expert: InstrumentContent }
 
-export const Playground = ({ instrumentId, jobSeeker, expert }: Props) => {
+export const Playground = ({ revision, jobSeeker, expert }: Props) => {
   const [screen, setScreen] = useState<Screen>('JOB_SEEKER')
   const [run, setRun] = useState(0)
   const isSurvey = screen === 'JOB_SEEKER' || screen === 'EXPERT'
@@ -61,7 +61,7 @@ export const Playground = ({ instrumentId, jobSeeker, expert }: Props) => {
           key={`${screen}-${run}`}
           code={`playground-${screen}`}
           group={screen}
-          instrumentId={instrumentId}
+          revision={revision}
           content={screen === 'EXPERT' ? expert : jobSeeker}
           isTest={false}
           isPreview

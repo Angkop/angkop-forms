@@ -20,7 +20,7 @@ export default async function ComponentsPlaygroundPage() {
   }
   return (
     <Playground
-      instrumentId={live.id}
+      revision={live.revision}
       jobSeeker={forGroup(live.content, 'JOB_SEEKER')}
       expert={forGroup(live.content, 'EXPERT')}
     />

@@ -16,7 +16,6 @@ type Row = Prisma.ResponseGetPayload<{ include: typeof include }>
 
 const toResponse = (row: Row) => ({
   id: row.id,
-  instrumentId: row.instrumentId,
   group: row.invite.group,
   submittedAt: row.submittedAt,
   profile: profileSchema.parse(row.profile),
@@ -27,16 +26,16 @@ const toResponse = (row: Row) => ({
 export type SurveyResponse = ReturnType<typeof toResponse>
 
 /** Submitted responses, oldest first. Test responses never mix with real ones: the caller picks one kind. */
-export async function getResponses({ isTest, instrumentId }: { isTest: boolean; instrumentId?: string }) {
+export async function getResponses({ isTest }: { isTest: boolean }) {
   const rows = await prisma.response.findMany({
-    where: { deleted: false, instrumentId, invite: { isTest, deleted: false } },
+    where: { deleted: false, invite: { isTest, deleted: false } },
     include,
     orderBy: { submittedAt: 'asc' }
   })
   return rows.map(toResponse)
 }
 
-/** One response, with the version of the questions it answered. */
+/** One response, with the questions it answered. */
 export async function getResponse(id: string) {
   const row = await prisma.response.findFirst({
     where: { id, deleted: false, invite: { deleted: false } },
@@ -46,7 +45,6 @@ export async function getResponse(id: string) {
   return {
     ...toResponse(row),
     isTest: row.invite.isTest,
-    version: row.instrument.version,
     content: instrumentContentSchema.parse(row.instrument.content)
   }
 }

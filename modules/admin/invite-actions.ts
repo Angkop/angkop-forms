@@ -23,9 +23,9 @@ export async function createInvites(input: z.infer<typeof createSchema>): Promis
 
   if (!isTest) {
     const live = await getLiveInstrument()
-    if (!live) return 'Publish the questions first.'
+    if (!live) return 'Add the questions first.'
     if (findMissingStudyDetails(live.content).length > 0) {
-      return 'Real links need the contact, retention date and Angkop link. Add them in Questions and publish.'
+      return 'Real links need the contact, retention date and Angkop link. Add them in Questions and save.'
     }
   }
   await prisma.invite.createMany({

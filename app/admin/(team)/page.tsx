@@ -29,12 +29,10 @@ export default async function DashboardPage() {
     prisma.response.count({ where: { deleted: false, invite: { isTest: true, deleted: false } } })
   ])
   if (!live) {
-    return <p>There is no published questionnaire yet. Run `pnpm db:seed` to add the ISO/IEC 25010:2011 questions.</p>
+    return <p>There is no questionnaire yet. Run `pnpm db:seed` to add the ISO/IEC 25010:2011 questions.</p>
   }
 
   const target = TARGETS.JOB_SEEKER + TARGETS.EXPERT
-  const current = responses.filter((response) => response.instrumentId === live.id)
-  const older = responses.length - current.length
   const days = countByDay(responses, new Date(), TIME_ZONE)
   const latest = responses.at(-1)
 
@@ -44,11 +42,11 @@ export default async function DashboardPage() {
     unanswered: waiting.find((entry) => entry.group === group)?._count ?? 0,
     results: score(
       live.content,
-      current.filter((response) => response.group === group)
+      responses.filter((response) => response.group === group)
     ),
     shared: score(
       live.content,
-      current.filter((response) => response.group === group),
+      responses.filter((response) => response.group === group),
       { sharedOnly: true }
     )
   }))
@@ -165,12 +163,6 @@ export default async function DashboardPage() {
               </CardAction>
             </CardHeader>
             <CardContent className='space-y-5'>
-              {older > 0 && (
-                <p className='rounded-lg bg-warning-surface px-4 py-2.5 text-warning'>
-                  All scores on this page use version {live.version} of the questions. {older}{' '}
-                  {older === 1 ? 'response' : 'responses'} to an earlier version can be seen in Results.
-                </p>
-              )}
               <GroupLegend />
               <ComparisonChart rows={comparison} />
             </CardContent>

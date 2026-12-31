@@ -25,7 +25,6 @@ export default async function ResponsePage({ params }: { params: Promise<{ id: s
   const back = new URLSearchParams({
     show: 'people',
     group: response.group,
-    version: String(response.version),
     data: response.isTest ? 'test' : 'real'
   })
 

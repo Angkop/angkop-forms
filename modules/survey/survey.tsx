@@ -27,7 +27,7 @@ import { ThankYou } from './thank-you'
 type Props = {
   code: string
   group: RespondentGroup
-  instrumentId: string
+  revision: string
   /** Already narrowed to this group. */
   content: InstrumentContent
   isTest: boolean
@@ -50,7 +50,7 @@ export const Survey = (props: Props) => {
   return isBrowser ? <SurveyForm {...props} /> : <div className='min-h-dvh bg-forest' aria-busy='true' />
 }
 
-const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = false }: Props) => {
+const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false }: Props) => {
   const router = useRouter()
   const [draft] = useState(() => loadDraft(code, content))
   const [values, setValues] = useState<Values>(draft.values)
@@ -91,7 +91,10 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
         criterion.items
           .filter((item) => !values.answers[item.code])
           .map((item) => ({ id: `item-${item.code}`, step: `criterion-${criterion.id}`, label: item.statement }))
-      )
+      ),
+      ...content.openQuestions
+        .filter((question) => !values.comments[question.id]?.trim())
+        .map((question) => ({ id: question.id, step: 'comments', label: question.label }))
     ],
     [content, values]
   )
@@ -107,7 +110,7 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
   const send = () => {
     const { consentedAt, profile, answers, comments } = values
     const parsed = buildSubmissionSchema(content, group).safeParse({
-      instrumentId,
+      revision,
       consentedAt,
       profile,
       answers,
@@ -166,12 +169,10 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
   const total = allItems(content).length
   const rated = total - missing.filter((entry) => entry.id.startsWith('item-')).length
 
-  // One log per section. Tasks and comments are optional, so passing them is enough.
+  // One log per section. Tasks are a checklist and are never sent, so passing them is enough.
   const sections = steps.slice(1, -1)
   const isBuilt = (section: Step, index: number) =>
-    section.id === 'tasks' || section.id === 'comments'
-      ? position.index > index + 1
-      : !missing.some((entry) => entry.step === section.id)
+    section.id === 'tasks' ? position.index > index + 1 : !missing.some((entry) => entry.step === section.id)
   const built = sections.filter(isBuilt).length
 
   if (isPreviewDone) return <ThankYou />
@@ -336,7 +337,7 @@ const SurveyForm = ({ code, group, instrumentId, content, isTest, isPreview = fa
 
                 {step.id === 'comments' && (
                   <div className='space-y-10'>
-                    <p className='text-lg text-muted-foreground'>These are optional, and they help us the most.</p>
+                    <p className='text-lg text-muted-foreground'>A sentence or two for each is enough.</p>
                     {content.openQuestions.map((question) => (
                       <div key={question.id}>
                         <label htmlFor={question.id} className='text-lg font-medium sm:text-xl'>

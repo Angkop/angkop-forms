@@ -6,7 +6,8 @@ import {
   LayoutDashboardIcon,
   LinkIcon,
   ListChecksIcon,
-  LogOutIcon
+  LogOutIcon,
+  UsersIcon
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -27,6 +28,7 @@ import { signOut } from './auth-actions'
 const PAGES = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboardIcon },
   { href: '/admin/invites', label: 'Links', icon: LinkIcon },
+  { href: '/admin/participants', label: 'Participants', icon: UsersIcon },
   { href: '/admin/results', label: 'Results', icon: ChartNoAxesColumnIcon },
   { href: '/admin/questions', label: 'Questions', icon: ListChecksIcon }
 ]

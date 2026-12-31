@@ -19,7 +19,7 @@ const ready: InstrumentContent = {
 }
 
 const valid = {
-  instrumentId: 'v1',
+  revision: 'v1',
   consentedAt: new Date().toISOString(),
   profile: {
     name: 'Ana Cruz',
@@ -30,7 +30,7 @@ const valid = {
     platforms: ['Indeed']
   },
   answers: Object.fromEntries(allItems(forGroup(ready, 'JOB_SEEKER')).map((item) => [item.code, 4])),
-  comments: { mostUseful: '' }
+  comments: { mostUseful: 'The match scores', improvements: 'Loading time' }
 }
 
 describe('seed questionnaire', () => {
@@ -81,7 +81,12 @@ describe('submission', () => {
   it('rejects missing consent, unknown choices and long comments', () => {
     expect(accepts({ consentedAt: undefined })).toBe(false)
     expect(accepts({ profile: { ...valid.profile, status: 'Retired' } })).toBe(false)
-    expect(accepts({ comments: { mostUseful: 'x'.repeat(2001) } })).toBe(false)
+    expect(accepts({ comments: { ...valid.comments, mostUseful: 'x'.repeat(2001) } })).toBe(false)
+  })
+
+  it('requires every comment question', () => {
+    expect(accepts({ comments: { mostUseful: 'The match scores' } })).toBe(false)
+    expect(accepts({ comments: { ...valid.comments, improvements: '  ' } })).toBe(false)
   })
 })
 

@@ -95,13 +95,12 @@ const ItemTable = ({ results, scale }: { results: Results; scale: string[] }) =>
 
 type ReportProps = {
   content: InstrumentContent
-  version: number
   isTest: boolean
   hasNames: boolean
   responses: SurveyResponse[]
 }
 
-const Report = ({ content, version, isTest, hasNames, responses }: ReportProps) => {
+const Report = ({ content, isTest, hasNames, responses }: ReportProps) => {
   const today = new Date().toLocaleDateString('en-PH', { timeZone: TIME_ZONE, dateStyle: 'long' })
   const groups = GROUPS.map((group) => {
     const own = responses.filter((response) => response.group === group)
@@ -118,7 +117,7 @@ const Report = ({ content, version, isTest, hasNames, responses }: ReportProps) 
         </View>
         <Text style={styles.title}>{toPrintable(content.title)}</Text>
         <Text style={[styles.grey, { marginTop: 4 }]}>
-          {`Results as of ${today}. Version ${version} of the questions, based on ISO/IEC 25010:2011.${isTest ? ' TEST RESPONSES ONLY.' : ''}`}
+          {`Results as of ${today}. Questions based on ISO/IEC 25010:2011.${isTest ? ' TEST RESPONSES ONLY.' : ''}`}
         </Text>
 
         <Text style={styles.heading}>Summary</Text>

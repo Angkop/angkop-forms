@@ -28,8 +28,8 @@ const item = z.object({
 const criterion = z.object({ id, name: line, items: z.array(item).max(50) })
 const openQuestion = z.object({ id, label: line })
 
-/** The shape of a questionnaire. Blank text is allowed here so an unfinished draft can be saved;
-    `findProblems` decides whether it is ready to publish. */
+/** The shape of a questionnaire. Blank text is allowed here;
+    `findProblems` decides whether it is ready to save. */
 export const instrumentContentSchema = z.object({
   title: line,
   welcome: z.string().trim().max(2000),
@@ -58,7 +58,7 @@ export const isIdentifying = (field: ProfileField) => field.type === 'name' || f
 
 export type Identity = { name: string | null; email: string | null }
 
-/** Who gave this response, as far as that version of the questions asked. */
+/** Who gave this response, as far as the questions asked. */
 export function identify(content: InstrumentContent, profile: Record<string, string | string[]>): Identity {
   const find = (type: 'name' | 'email') => {
     const field = content.profile.find((entry) => entry.type === type)
@@ -102,7 +102,7 @@ export function findMissingStudyDetails(content: InstrumentContent): string[] {
   return missing
 }
 
-/** Everything that stops a draft from being published. Empty means ready. */
+/** Everything that stops the questions from being saved. Empty means ready. */
 export function findProblems(content: InstrumentContent): string[] {
   const problems = findMissingStudyDetails(content)
   if (!content.title) problems.push('Add a survey title.')
@@ -187,11 +187,11 @@ export function buildSubmissionSchema(content: InstrumentContent, group: Respond
   )
   const answers = Object.fromEntries(allItems(view).map((entry) => [entry.code, z.number().int().min(1).max(5)]))
   const comments = Object.fromEntries(
-    view.openQuestions.map((entry) => [entry.id, z.string().trim().max(MAX_COMMENT).optional()])
+    view.openQuestions.map((entry) => [entry.id, z.string().trim().min(1).max(MAX_COMMENT)])
   )
 
   return z.strictObject({
-    instrumentId: z.string().max(40),
+    revision: z.string().max(60),
     consentedAt: z.iso.datetime(),
     profile: z.strictObject(profile as Record<string, z.ZodType<string | string[]>>),
     answers: z.strictObject(answers),

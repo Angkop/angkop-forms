@@ -19,9 +19,8 @@ export default async function ResultsPage({ searchParams }: Props) {
   await requireAdmin()
   const query = await searchParams
   const loaded = await loadResults(query)
-  if (!loaded) return <p>There is no published questionnaire yet.</p>
-  const { versions, selected, isTest, responses } = loaded
-  const { content } = selected
+  if (!loaded) return <p>There is no questionnaire yet.</p>
+  const { content, isTest, responses } = loaded
 
   const view = query.group === 'EXPERT' || query.group === 'ALL' ? query.group : 'JOB_SEEKER'
   const shown = view === 'ALL' ? responses : responses.filter((response) => response.group === view)
@@ -32,15 +31,14 @@ export default async function ResultsPage({ searchParams }: Props) {
   const href = (change: Record<string, string>) =>
     `?${new URLSearchParams({
       group: view,
-      version: String(selected.version),
       data: isTest ? 'test' : 'real',
       show: isPeople ? 'people' : 'scores',
       ...change
     })}`
   return (
     <div className='space-y-6'>
-      <PageHeading title='Results' actions={<ExportMenu version={selected.version} isTest={isTest} />}>
-        {isTest ? 'Test responses' : 'Real responses'} to version {selected.version} of the questions.
+      <PageHeading title='Results' actions={<ExportMenu isTest={isTest} />}>
+        {isTest ? 'Test responses, which never count.' : 'Real responses. Test responses are kept apart.'}
       </PageHeading>
 
       <div className='flex flex-wrap gap-3'>
@@ -69,16 +67,6 @@ export default async function ResultsPage({ searchParams }: Props) {
             { href: href({ data: 'test' }), label: 'Test', isActive: isTest }
           ]}
         />
-        {versions.length > 1 && (
-          <SegmentedLinks
-            label='Version of the questions'
-            links={versions.map(({ version }) => ({
-              href: href({ version: String(version) }),
-              label: `Version ${version}`,
-              isActive: version === selected.version
-            }))}
-          />
-        )}
       </div>
 
       {view === 'ALL' && !isPeople && (

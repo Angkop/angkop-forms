@@ -11,7 +11,7 @@ The evaluation survey for Angkop, based on ISO/IEC 25010:2011. Each participant 
 
    ```sh
    pnpm install
-   pnpm db:setup     # creates the tables and adds the ISO/IEC 25010:2011 questions as version 1
+   pnpm db:setup     # creates the tables and adds the ISO/IEC 25010:2011 questions
    pnpm dev
    ```
 
@@ -21,12 +21,13 @@ The evaluation survey for Angkop, based on ISO/IEC 25010:2011. Each participant 
 
 ## Team pages
 
-| Page               | What it does                                                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `/admin`           | How many people answered in each group, responses per day, scores so far, who answered                           |
-| `/admin/invites`   | Create, copy and close links. Test links are never counted                                                       |
-| `/admin/results`   | Scores for every item, who answered and what they said, and exports to PDF, Excel and CSV, with or without names |
-| `/admin/questions` | Edit every question, the scale, tasks and consent text                                                           |
+| Page                  | What it does                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/admin`              | How many people answered in each group, responses per day, scores so far, who answered                           |
+| `/admin/invites`      | Create, copy and close links. Test links are never counted                                                       |
+| `/admin/participants` | Name, email and time answered for everyone who answered                                                          |
+| `/admin/results`      | Scores for every item, who answered and what they said, and exports to PDF, Excel and CSV, with or without names |
+| `/admin/questions`    | Edit every question, the scale, tasks and consent text                                                           |
 
 ## Trying it as a tester
 
@@ -34,7 +35,9 @@ Open `/components-playground`. It shows the survey as a job seeker or an expert 
 
 ## Changing the questions
 
-Edits are saved as a draft. Publishing makes the draft a new version, and everyone who opens a link from then on sees it. Published versions never change, and results are always shown for one version at a time, so answers to different wordings are never averaged together. **Settle the wording during the pilot, before real links go out.**
+There is one questionnaire, with no drafts or versions. Saving an edit changes it right away for everyone who has not submitted yet. **Settle the wording during the pilot, before real links go out:** answers to an old and a new wording count in the same score.
+
+Every question is required, including the comments. Tasks are only a checklist.
 
 Real links can only be created once the contact, retention date and link to Angkop are filled in. Test links work right away.
 

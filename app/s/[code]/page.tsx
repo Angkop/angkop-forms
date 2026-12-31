@@ -24,10 +24,10 @@ export default async function SurveyPage({ params }: { params: Promise<{ code: s
   }
   return (
     <Survey
-      key={live.id}
+      key={live.revision}
       code={code}
       group={invite.group}
-      instrumentId={live.id}
+      revision={live.revision}
       content={forGroup(live.content, invite.group)}
       isTest={invite.isTest}
     />

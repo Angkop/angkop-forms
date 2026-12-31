@@ -27,7 +27,7 @@ export const ISO_25010_2011: Record<string, string[]> = {
   Portability: ['Adaptability', 'Installability', 'Replaceability']
 }
 
-/** Version 1 of the questionnaire, written to the database by `pnpm db:seed`. After that the team edits
+/** The starting questionnaire, written to the database by `pnpm db:seed`. After that the team edits
     the questions at /admin/questions; changing this file does not change a survey that already exists.
 
     ISO/IEC 25010:2011 names the characteristics and sub-characteristics. The statements are ours. */

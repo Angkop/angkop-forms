@@ -16,7 +16,7 @@ async function main() {
   await prisma.instrument.create({
     data: { version: 1, status: 'PUBLISHED', publishedAt: new Date(), content: SEED_INSTRUMENT }
   })
-  process.stdout.write('Added version 1 of the ISO/IEC 25010:2011 questionnaire.\n')
+  process.stdout.write('Added the ISO/IEC 25010:2011 questionnaire.\n')
 }
 
 main().finally(() => prisma.$disconnect())

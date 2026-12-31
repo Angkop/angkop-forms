@@ -33,8 +33,8 @@ model User {
   deleted   Boolean  @default(false)
 }
 
-/// One version of the whole questionnaire. A published version never changes: editing makes a draft,
-/// and publishing the draft makes the next version. Every response points at the version it answered.
+/// The whole questionnaire. The app uses one row, the published one, and edits it in place.
+/// `version` and `status` are left over from when it kept drafts and versions.
 model Instrument {
   id          String           @id @default(cuid())
   version     Int?             @unique // set when published

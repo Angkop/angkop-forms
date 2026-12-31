@@ -6,7 +6,7 @@ import { responseRows } from './response-rows'
 import type { SurveyResponse } from './responses'
 import { interpret, round2, score } from './scoring'
 
-type Options = { content: InstrumentContent; version: number; responses: SurveyResponse[]; hasNames: boolean }
+type Options = { content: InstrumentContent; responses: SurveyResponse[]; hasNames: boolean }
 type Cell = string | number | null
 
 function addSheet(book: ExcelJS.Workbook, name: string, rows: Cell[][], widths: number[]) {
@@ -24,7 +24,7 @@ function addSheet(book: ExcelJS.Workbook, name: string, rows: Cell[][], widths: 
 const rounded = (value: number | null) => (value === null ? null : round2(value))
 
 /** A summary, one sheet of item scores per group, and the raw answers. */
-export async function buildXlsx({ content, version, responses, hasNames }: Options) {
+export async function buildXlsx({ content, responses, hasNames }: Options) {
   const book = new ExcelJS.Workbook()
   const groups = GROUPS.map((group) => {
     const own = responses.filter((response) => response.group === group)
@@ -74,7 +74,7 @@ export async function buildXlsx({ content, version, responses, hasNames }: Optio
     sheet.getColumn(12).numFmt = '0.00'
   }
 
-  const raw = responseRows({ content, version, responses, hasNames })
+  const raw = responseRows({ content, responses, hasNames })
   addSheet(
     book,
     'Responses',

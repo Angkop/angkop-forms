@@ -15,9 +15,9 @@ export async function submitSurvey(code: string, payload: unknown): Promise<Subm
 
   const live = await getLiveInstrument()
   if (!live) return 'invalid'
-  // The team published new wording while this person was answering.
-  const claimed = typeof payload === 'object' && payload !== null && 'instrumentId' in payload && payload.instrumentId
-  if (claimed !== live.id) return 'changed'
+  // The team changed the questions while this person was answering.
+  const claimed = typeof payload === 'object' && payload !== null && 'revision' in payload && payload.revision
+  if (claimed !== live.revision) return 'changed'
 
   // The group comes from the invite, never from the browser.
   const parsed = buildSubmissionSchema(live.content, invite.group).safeParse(payload)

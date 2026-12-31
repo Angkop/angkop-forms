@@ -18,7 +18,7 @@ const FORMATS = [
   { format: 'csv', label: 'Download CSV', icon: TableIcon }
 ]
 
-export const ExportMenu = ({ version, isTest }: { version: number; isTest: boolean }) => {
+export const ExportMenu = ({ isTest }: { isTest: boolean }) => {
   const [hasNames, setHasNames] = useState(true)
   return (
     <DropdownMenu>
@@ -45,7 +45,6 @@ export const ExportMenu = ({ version, isTest }: { version: number; isTest: boole
               href={`/admin/export?${new URLSearchParams({
                 format,
                 names: hasNames ? 'yes' : 'no',
-                version: String(version),
                 data: isTest ? 'test' : 'real'
               })}`}
               download

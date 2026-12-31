@@ -26,9 +26,9 @@ import { cn } from '@/lib/utils'
 import { ConfirmButton } from './confirm-button'
 import { OptionSelect } from './option-select'
 import { PageHeading } from './page-heading'
-import { discardDraft, publishDraft, saveDraft, type DraftRef } from './question-actions'
+import { saveQuestions, type SavedRef } from './question-actions'
 
-type Props = { initial: InstrumentContent; initialDraft: DraftRef; liveVersion: number; answered: number }
+type Props = { initial: InstrumentContent; initialRef: SavedRef; answered: number }
 
 const newId = () => `x${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`
 
@@ -43,10 +43,10 @@ function nextCode(criterion: Criterion, content: InstrumentContent) {
   return `${prefix}${number}`
 }
 
-export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }: Props) => {
+export const QuestionEditor = ({ initial, initialRef, answered }: Props) => {
   const [content, setContent] = useState(initial)
   const [saved, setSaved] = useState(initial)
-  const [draft, setDraft] = useState(initialDraft)
+  const [base, setBase] = useState(initialRef)
   const [isPending, start] = useTransition()
 
   const isDirty = content !== saved
@@ -60,34 +60,20 @@ export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }:
     return () => window.removeEventListener('beforeunload', warn)
   }, [isDirty])
 
-  const save = async (): Promise<DraftRef> => {
-    if (!isDirty) return draft
-    const result = await saveDraft(content, draft)
-    if (!result.ok) {
-      toast.error(result.message)
-      return null
-    }
-    setSaved(content)
-    setDraft(result.draft)
-    return result.draft
-  }
-
-  const run = (action: () => Promise<void>) =>
+  const save = () =>
     start(async () => {
       try {
-        await action()
+        const result = await saveQuestions(content, base)
+        if (!result.ok) {
+          toast.error(result.message)
+          return
+        }
+        setSaved(content)
+        setBase(result.saved)
+        toast.success('Questions saved')
       } catch {
         toast.error('That did not go through. Your edits are still on this page. Check your connection and try again.')
       }
-    })
-
-  const publish = () =>
-    run(async () => {
-      const ref = await save()
-      if (!ref) return
-      const problem = await publishDraft(ref)
-      if (problem) toast.error(problem)
-      else toast.success(`Version ${liveVersion + 1} is live`)
     })
 
   return (
@@ -107,12 +93,12 @@ export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }:
           </div>
         }
       >
-        Respondents see version {liveVersion}. Your edits stay in a draft until you publish them.
+        Respondents see your changes as soon as you save them.
       </PageHeading>
       {answered > 0 && (
         <p className='rounded-lg bg-warning-surface px-4 py-2.5 text-sm text-warning'>
-          {answered} real {answered === 1 ? 'response has' : 'responses have'} come in for this version. Publishing
-          changes now splits your results across two versions.
+          {answered} real {answered === 1 ? 'response has' : 'responses have'} come in. Rewording an item now mixes
+          answers to the old and new wording in the same score.
         </p>
       )}
 
@@ -360,7 +346,7 @@ export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }:
           </Section>
         </TabsContent>
         <TabsContent value='comments' className='space-y-6'>
-          <Section title='Comment questions' note='Always optional for the respondent.'>
+          <Section title='Comment questions' note='Everyone must answer these.'>
             <List
               entries={content.openQuestions}
               onChange={(openQuestions) => set({ openQuestions })}
@@ -383,7 +369,7 @@ export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }:
         {problems.length > 0 && (
           <details className='px-2 pt-1 pb-3 text-sm text-warning'>
             <summary>
-              {problems.length} {problems.length === 1 ? 'thing' : 'things'} to fix before publishing
+              {problems.length} {problems.length === 1 ? 'thing' : 'things'} to fix before saving
             </summary>
             <ul className='mt-1 max-h-40 list-disc overflow-y-auto pl-5'>
               {problems.map((problem, index) => (
@@ -397,53 +383,25 @@ export const QuestionEditor = ({ initial, initialDraft, liveVersion, answered }:
             {isPending
               ? 'Working…'
               : isDirty
-                ? 'Unsaved edits. Preview shows the last saved draft.'
-                : draft
-                  ? 'Draft saved'
-                  : 'No changes'}
+                ? 'Unsaved edits. Preview shows the saved questions.'
+                : 'All changes saved'}
           </span>
-          {draft && (
+          {answered > 0 ? (
             <ConfirmButton
-              variant='ghost'
-              disabled={isPending}
-              title='Discard this draft?'
-              description={`Your edits are dropped and the editor goes back to version ${liveVersion}.`}
-              action='Discard draft'
-              onConfirm={() =>
-                run(async () => {
-                  await discardDraft(draft)
-                  toast.success('Draft discarded')
-                })
-              }
+              disabled={isPending || problems.length > 0 || !isDirty}
+              title='Change the live questions?'
+              description={`${answered} real ${answered === 1 ? 'person has' : 'people have'} already answered. Their answers stay as they are, and will be scored under the new wording.`}
+              action='Save changes'
+              isDestructive={false}
+              onConfirm={save}
             >
-              Discard draft
+              Save changes
             </ConfirmButton>
+          ) : (
+            <Button disabled={isPending || problems.length > 0 || !isDirty} onClick={save}>
+              Save changes
+            </Button>
           )}
-          <Button
-            variant='outline'
-            disabled={isPending || !isDirty}
-            onClick={() =>
-              run(async () => {
-                if (await save()) toast.success('Draft saved')
-              })
-            }
-          >
-            Save draft
-          </Button>
-          <ConfirmButton
-            disabled={isPending || problems.length > 0 || (!isDirty && !draft)}
-            title={`Publish version ${liveVersion + 1}?`}
-            description={
-              answered
-                ? `${answered} real ${answered === 1 ? 'person has' : 'people have'} already answered version ${liveVersion}. Their answers will not be combined with answers to version ${liveVersion + 1}.`
-                : 'Everyone who opens a link from now on will see it.'
-            }
-            action='Publish'
-            isDestructive={false}
-            onConfirm={publish}
-          >
-            Publish version {liveVersion + 1}
-          </ConfirmButton>
         </div>
       </div>
     </div>
@@ -595,7 +553,7 @@ const Row = ({ id, label, name, isCollapsible, onUp, onDown, onRemove, children 
           size='icon-sm'
           aria-label={`Remove ${label}`}
           title={`Remove this ${name}?`}
-          description='It leaves the draft. Published versions and their results keep it.'
+          description='It leaves the survey when you save. Answers already given to it no longer show in the results.'
           action='Remove'
           onConfirm={onRemove}
         >

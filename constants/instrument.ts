@@ -1,12 +1,12 @@
-import type { InstrumentContent, RatingItem } from '@/lib/instrument-schema'
+import type { Audience, InstrumentContent, RatingItem } from '@/lib/instrument-schema'
 
 /** The paper does not name sub-characteristics, so they start blank. */
-const item = (code: string, statement: string): RatingItem => ({
+const item = (code: string, statement: string, audience: Audience = 'BOTH'): RatingItem => ({
   id: code,
   code,
   subCharacteristic: '',
   statement,
-  audience: 'BOTH'
+  audience
 })
 
 /** The quality model's own names, offered as suggestions when the team edits an item. */
@@ -31,7 +31,8 @@ export const ISO_25010_2011: Record<string, string[]> = {
 /** The starting questionnaire, written to the database by `pnpm db:seed`. After that the team edits
     the questions at /admin/questions; changing this file does not change a survey that already exists.
 
-    The statements, their order and the scale are Appendix A of the paper, word for word. */
+    The statements, their order and the scale are Appendix A of the paper, word for word.
+    Only experts rate Maintainability, since job seekers do not see the code. */
 export const SEED_INSTRUMENT: InstrumentContent = {
   title: 'Angkop evaluation survey',
   welcome:
@@ -125,10 +126,11 @@ export const SEED_INSTRUMENT: InstrumentContent = {
       id: 'maintainability',
       name: 'Maintainability',
       items: [
-        item('MA1', 'The system is organized into modules that can be updated independently.'),
+        item('MA1', 'The system is organized into modules that can be updated independently.', 'EXPERT'),
         item(
           'MA2',
-          'The system can be extended, for example with more public job data sources, without changing unrelated parts.'
+          'The system can be extended, for example with more public job data sources, without changing unrelated parts.',
+          'EXPERT'
         )
       ]
     },

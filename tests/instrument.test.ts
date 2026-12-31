@@ -34,10 +34,11 @@ const valid = {
 }
 
 describe('seed questionnaire', () => {
-  it('asks both groups the same 14 statements, two for each characteristic', () => {
+  it('asks experts all 14 statements, and job seekers all but Maintainability', () => {
     const [seekers, experts] = (['JOB_SEEKER', 'EXPERT'] as const).map((group) => forGroup(SEED_INSTRUMENT, group))
-    expect(allItems(seekers)).toHaveLength(14)
-    expect(experts.criteria).toEqual(seekers.criteria)
+    expect(allItems(experts)).toHaveLength(14)
+    expect(allItems(seekers)).toHaveLength(12)
+    expect(seekers.criteria).toEqual(experts.criteria.filter(({ name }) => name !== 'Maintainability'))
     expect(SEED_INSTRUMENT.criteria).toHaveLength(7)
     for (const criterion of SEED_INSTRUMENT.criteria) {
       expect(criterion.items).toHaveLength(2)

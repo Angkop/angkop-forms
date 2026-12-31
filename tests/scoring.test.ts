@@ -3,12 +3,12 @@ import { SEED_INSTRUMENT } from '@/constants/instrument'
 import { allItems, forGroup, type InstrumentContent } from '@/lib/instrument-schema'
 import { describe, interpret, score, weightedMean, type ScoredResponse } from '@/lib/scoring'
 
-/** The team can still limit an item to one group: here Maintainability and PE2 are for experts only. */
+/** Maintainability is for experts only. PE2 is too here, to cover a characteristic that is only partly shared. */
 const mixed: InstrumentContent = {
   ...SEED_INSTRUMENT,
   criteria: SEED_INSTRUMENT.criteria.map((criterion) => ({
     ...criterion,
-    items: criterion.items.map((item) => (/^(MA|PE2)/.test(item.code) ? { ...item, audience: 'EXPERT' } : item))
+    items: criterion.items.map((item) => (item.code === 'PE2' ? { ...item, audience: 'EXPERT' } : item))
   }))
 }
 

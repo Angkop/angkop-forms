@@ -7,9 +7,9 @@ If the paper changes, change this file and the code with it.
 ## What the paper says
 
 - **Instrument:** a questionnaire based on ISO/IEC 25010:2011, on a five-point Likert scale.
-- **Characteristics:** Functional Suitability, Reliability, Usability, Performance Efficiency, Maintainability, Security and Compatibility.
+- **Characteristics:** Functional Suitability, Reliability, Usability, Performance Efficiency, Maintainability, Security and Compatibility. Job seekers rate all but Maintainability; experts rate all seven.
 - **Respondents:** 30 job seekers and 10 IT/AI experts, 40 in all, chosen by purposive sampling (Table 6).
-- **Weighted mean:** worked out for each characteristic (Figure 26).
+- **Weighted mean:** worked out for each characteristic (Figure 26). Maintainability uses the experts' ratings only.
 - **Reporting:** group results only. No respondent is identified in the paper.
 
 ### Weighted mean
@@ -51,7 +51,7 @@ The paper does not define these. Leave them out of it, or define them there firs
 | Overall mean      | The average of the characteristic means, so each characteristic counts the same |
 | Participant score | The overall mean of that one person's answers                                   |
 
-Both groups rate the same 14 statements, so every score covers all seven characteristics.
+Experts rate all 14 statements. Job seekers rate 12, all but the two on Maintainability, so their overall mean and participant scores cover six characteristics and the experts' cover seven. To compare the groups, use the six they share, as the dashboard does.
 
 The means for everyone lean toward job seekers, since there are more of them. Report the two groups separately, and label the means for everyone as combined.
 
@@ -59,13 +59,13 @@ Test responses and removed participants are never counted. Participant names and
 
 ## How this was checked
 
-On December 31, 2026, the app was compared with a separate calculation written from the paper's own wording: 300 made-up surveys of 30 job seekers and 10 experts. Every characteristic mean and interpretation matched, for each group and for everyone.
+On December 31, 2026, the app was compared with a separate calculation written from the paper's own wording: 300 made-up surveys of 30 job seekers and 10 experts. Every characteristic mean and interpretation matched, for each group and for everyone. That check was made while both groups still rated Maintainability.
 
-While each characteristic has two statements and every question is required, the overall mean is also the plain average of all ratings, and the overall mean for everyone is the plain average of the participants' scores. All the ways of averaging give the same number.
+Within one group, each characteristic has two statements and every question is required, so the overall mean is also the plain average of all ratings and of the participants' scores. For everyone combined these differ, because only experts rate Maintainability.
 
 ## How the survey follows the paper
 
-The 14 statements, their order and the Poor to Excellent scale are Appendix A, word for word. Both groups rate all of them, including Maintainability.
+The 14 statements, their order and the Poor to Excellent scale are Appendix A, word for word. Only experts rate the two Maintainability statements.
 
 The survey also has parts the paper does not mention yet. Describe them in Chapter 3 or Appendix A if you keep them:
 

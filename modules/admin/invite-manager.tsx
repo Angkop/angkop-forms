@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon, CopyIcon, TriangleAlertIcon } from 'lucide-react'
+import { CheckIcon, CopyIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -15,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { GROUP_LABELS } from '@/constants/study'
 import type { Identity, RespondentGroup } from '@/lib/instrument-schema'
 import { ConfirmButton } from './confirm-button'
-import { closeInvite, createInvites, removeResponse } from './invite-actions'
+import { createInvites, deleteInvite } from './invite-actions'
 import { OptionSelect } from './option-select'
 import { PageHeading } from './page-heading'
 
@@ -68,7 +68,8 @@ export const InviteManager = ({ invites, missing }: { invites: Invite[]; missing
   return (
     <div className='space-y-6'>
       <PageHeading title='Links'>
-        Each link works once. Until someone answers, only your own list says which link number went to whom.
+        Each link works once. Until someone answers, only your own list says which link went to whom. Keep the link
+        itself in it, because the numbers change when you delete one.
       </PageHeading>
 
       {missing.length > 0 && (
@@ -204,41 +205,39 @@ export const InviteManager = ({ invites, missing }: { invites: Invite[]; missing
                     </TableCell>
                     <TableCell className='flex justify-end gap-2'>
                       {invite.status === 'waiting' && (
-                        <>
-                          <Button
-                            size='sm'
-                            variant='outline'
-                            onClick={() => copy(invite.id, linkFor(invite), `Link ${invite.number} copied`)}
-                          >
-                            {copied === invite.id ? <CheckIcon /> : <CopyIcon />}
-                            Copy link
-                          </Button>
-                          <ConfirmButton
-                            size='sm'
-                            variant='ghost'
-                            disabled={isPending}
-                            title={`Close link ${invite.number}?`}
-                            description='Whoever has it can no longer answer.'
-                            action='Close link'
-                            onConfirm={() => run(() => closeInvite(invite.id), `Link ${invite.number} closed`)}
-                          >
-                            Close link
-                          </ConfirmButton>
-                        </>
-                      )}
-                      {invite.status === 'answered' && (
-                        <ConfirmButton
+                        <Button
                           size='sm'
-                          variant='ghost'
-                          disabled={isPending}
-                          title={`Remove the response from link ${invite.number}?`}
-                          description='It leaves the results and the export. To let this person answer again, send them a new link.'
-                          action='Remove response'
-                          onConfirm={() => run(() => removeResponse(invite.id), 'Response removed')}
+                          variant='outline'
+                          onClick={() => copy(invite.id, linkFor(invite), `Link ${invite.number} copied`)}
                         >
-                          Remove response
-                        </ConfirmButton>
+                          {copied === invite.id ? <CheckIcon /> : <CopyIcon />}
+                          Copy link
+                        </Button>
                       )}
+                      <ConfirmButton
+                        size='sm'
+                        variant='ghost'
+                        disabled={isPending}
+                        aria-label={`Delete link ${invite.number}`}
+                        title={`Delete link ${invite.number}?`}
+                        description={`${
+                          invite.status === 'answered'
+                            ? 'Its response is removed too, and leaves the scores, the results and the exports.'
+                            : invite.status === 'removed'
+                              ? 'Its response was already removed. The link leaves this list.'
+                              : 'It leaves this list, and whoever has it can no longer answer.'
+                        } Links created after it move down one number.`}
+                        action='Delete link'
+                        onConfirm={() =>
+                          run(
+                            () => deleteInvite(invite.id, invite.status !== 'waiting'),
+                            `Link ${invite.number} deleted`
+                          )
+                        }
+                      >
+                        <Trash2Icon />
+                        Delete
+                      </ConfirmButton>
                     </TableCell>
                   </TableRow>
                 ))}

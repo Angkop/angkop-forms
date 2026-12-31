@@ -1,13 +1,22 @@
 import { describe as suite, expect, it } from 'vitest'
 import { SEED_INSTRUMENT } from '@/constants/instrument'
-import { allItems, forGroup } from '@/lib/instrument-schema'
-import { describe, interpret, score, type ScoredResponse } from '@/lib/scoring'
+import { allItems, forGroup, type InstrumentContent } from '@/lib/instrument-schema'
+import { describe, interpret, score, weightedMean, type ScoredResponse } from '@/lib/scoring'
 
-const scale = SEED_INSTRUMENT.scale
+/** The team can still limit an item to one group: here Maintainability and PE2 are for experts only. */
+const mixed: InstrumentContent = {
+  ...SEED_INSTRUMENT,
+  criteria: SEED_INSTRUMENT.criteria.map((criterion) => ({
+    ...criterion,
+    items: criterion.items.map((item) => (/^(MA|PE2)/.test(item.code) ? { ...item, audience: 'EXPERT' } : item))
+  }))
+}
 
-function respond(group: ScoredResponse['group'], rate: (code: string) => number): ScoredResponse {
-  const items = allItems(forGroup(SEED_INSTRUMENT, group))
-  return { group, answers: Object.fromEntries(items.map((item) => [item.code, rate(item.code)])) }
+function respond(group: ScoredResponse['group'], rate: (code: string) => number, content = mixed): ScoredResponse {
+  return {
+    group,
+    answers: Object.fromEntries(allItems(forGroup(content, group)).map((item) => [item.code, rate(item.code)]))
+  }
 }
 
 suite('describe', () => {
@@ -25,40 +34,57 @@ suite('describe', () => {
 })
 
 suite('interpret', () => {
+  // The ranges of Table 7 in the paper, at both ends.
   it.each([
-    [5, 'Strongly Agree'],
-    [4.21, 'Strongly Agree'],
-    [4.205, 'Strongly Agree'],
-    [4.204, 'Agree'],
-    [3.41, 'Agree'],
-    [3.4, 'Neutral'],
-    [2.61, 'Neutral'],
-    [2.6, 'Disagree'],
-    [1.81, 'Disagree'],
-    [1.8, 'Strongly Disagree'],
-    [1, 'Strongly Disagree']
-  ])('reads %s as %s', (mean, label) => expect(interpret(mean, scale)).toBe(label))
+    [5, 'Excellent'],
+    [4.21, 'Excellent'],
+    [4.205, 'Excellent'],
+    [4.2, 'Very Good'],
+    [3.4, 'Very Good'],
+    [3.39, 'Good'],
+    [2.61, 'Good'],
+    [2.6, 'Fair'],
+    [1.81, 'Fair'],
+    [1.8, 'Poor'],
+    [1, 'Poor']
+  ])('reads %s as %s', (mean, label) => expect(interpret(mean)).toBe(label))
+})
+
+suite('weightedMean', () => {
+  it('divides the sum of frequency × rating by the sum of frequencies', () => {
+    // 1×3 + 4×4 + 5×5 = 44, over 10 ratings.
+    expect(weightedMean([0, 0, 1, 4, 5])).toBeCloseTo(4.4, 10)
+    expect(weightedMean([0, 0, 0, 0, 0])).toBeNull()
+  })
 })
 
 suite('score', () => {
-  it('averages item means into criteria, and criteria into the overall mean', () => {
+  it('averages criteria into the overall mean', () => {
     // Compatibility is 5 throughout and everything else 3, so criterion size must not weight the result.
-    const results = score(SEED_INSTRUMENT, [respond('JOB_SEEKER', (code) => (code.startsWith('CO') ? 5 : 3))])
+    const results = score(mixed, [respond('JOB_SEEKER', (code) => (code.startsWith('CO') ? 5 : 3))])
     expect(results.criteria).toHaveLength(6)
     expect(results.criteria.find((entry) => entry.name === 'Compatibility')?.mean).toBe(5)
     expect(results.overall).toBeCloseTo((5 + 3 * 5) / 6, 10)
   })
 
   it('counts only the people who were asked an item', () => {
-    const results = score(SEED_INSTRUMENT, [respond('JOB_SEEKER', () => 2), respond('EXPERT', () => 4)])
+    const results = score(mixed, [respond('JOB_SEEKER', () => 2), respond('EXPERT', () => 4)])
     const items = results.criteria.flatMap((entry) => entry.items)
     expect(items.find((entry) => entry.item.code === 'FS1')).toMatchObject({ n: 2, mean: 3, counts: [0, 1, 0, 1, 0] })
     expect(items.find((entry) => entry.item.code === 'MA1')).toMatchObject({ n: 1, mean: 4 })
   })
 
+  it('weights a criterion by its ratings when only experts rated some items', () => {
+    // Three job seekers give 5 and one expert gives 1. Performance Efficiency: 1 shared item, 1 for experts.
+    const seekers = [1, 2, 3].map(() => respond('JOB_SEEKER', () => 5))
+    const results = score(mixed, [...seekers, respond('EXPERT', () => 1)])
+    const performance = results.criteria.find((entry) => entry.name === 'Performance Efficiency')
+    expect(performance?.mean).toBeCloseTo((3 * 5 + 2 * 1) / 5, 10)
+  })
+
   it('leaves expert-only items out of a comparison', () => {
-    const results = score(SEED_INSTRUMENT, [respond('EXPERT', () => 4)], { sharedOnly: true })
-    expect(results.criteria.flatMap((entry) => entry.items)).toHaveLength(24)
+    const results = score(mixed, [respond('EXPERT', () => 4)], { sharedOnly: true })
+    expect(results.criteria.flatMap((entry) => entry.items)).toHaveLength(11)
     expect(results.criteria.some((entry) => entry.name === 'Maintainability')).toBe(false)
   })
 })

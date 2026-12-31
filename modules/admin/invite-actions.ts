@@ -35,21 +35,30 @@ export async function createInvites(input: z.infer<typeof createSchema>): Promis
   return null
 }
 
-/** Closes a link nobody has answered. */
-export async function closeInvite(id: string) {
+/** Deletes a link, and its response if it has one. Both rows stay in the database, marked as deleted.
+    `isAnswered` is what the team saw when they confirmed, so an answer that has just come in is never lost.
+    Returns a message when nothing was deleted. */
+export async function deleteInvite(id: string, isAnswered: boolean): Promise<string | null> {
   await requireAdmin()
-  await prisma.invite.updateMany({
-    where: { id: z.string().parse(id), deleted: false, response: null },
-    data: { deleted: true }
+  const inviteId = z.string().parse(id)
+  const isGone = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.invite.updateMany({
+      where: { id: inviteId, deleted: false, ...(z.boolean().parse(isAnswered) ? {} : { response: null }) },
+      data: { deleted: true }
+    })
+    if (count === 0) return false
+    await tx.response.updateMany({ where: { inviteId, deleted: false }, data: { deleted: true } })
+    return true
   })
   refresh()
+  return isGone ? null : 'Nothing was deleted, because this link was just answered or already deleted.'
 }
 
-/** Takes a response out of the results. The row stays in the database, and its link stays used. */
-export async function removeResponse(inviteId: string) {
+/** Takes several responses out of the results at once. Each one's link stays used. */
+export async function removeResponses(ids: string[]) {
   await requireAdmin()
   await prisma.response.updateMany({
-    where: { inviteId: z.string().parse(inviteId), deleted: false },
+    where: { id: { in: z.array(z.string()).min(1).max(500).parse(ids) }, deleted: false },
     data: { deleted: true }
   })
   refresh()

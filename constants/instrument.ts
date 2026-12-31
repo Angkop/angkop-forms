@@ -1,11 +1,12 @@
-import type { Audience, InstrumentContent, RatingItem } from '@/lib/instrument-schema'
+import type { InstrumentContent, RatingItem } from '@/lib/instrument-schema'
 
-const item = (code: string, subCharacteristic: string, statement: string, audience: Audience = 'BOTH'): RatingItem => ({
+/** The paper does not name sub-characteristics, so they start blank. */
+const item = (code: string, statement: string): RatingItem => ({
   id: code,
   code,
-  subCharacteristic,
+  subCharacteristic: '',
   statement,
-  audience
+  audience: 'BOTH'
 })
 
 /** The quality model's own names, offered as suggestions when the team edits an item. */
@@ -30,7 +31,7 @@ export const ISO_25010_2011: Record<string, string[]> = {
 /** The starting questionnaire, written to the database by `pnpm db:seed`. After that the team edits
     the questions at /admin/questions; changing this file does not change a survey that already exists.
 
-    ISO/IEC 25010:2011 names the characteristics and sub-characteristics. The statements are ours. */
+    The statements, their order and the scale are Appendix A of the paper, word for word. */
 export const SEED_INSTRUMENT: InstrumentContent = {
   title: 'Angkop evaluation survey',
   welcome:
@@ -40,7 +41,7 @@ export const SEED_INSTRUMENT: InstrumentContent = {
   contact: '',
   retainUntil: '',
   appUrl: '',
-  scale: ['Strongly Disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly Agree'],
+  scale: ['Poor', 'Fair', 'Good', 'Very Good', 'Excellent'],
   tasks: [
     { id: 'taskProfile', text: 'Sign in and complete a profile', audience: 'BOTH' },
     { id: 'taskMatches', text: 'Open the ranked matches and read one match score', audience: 'BOTH' },
@@ -91,81 +92,43 @@ export const SEED_INSTRUMENT: InstrumentContent = {
       items: [
         item(
           'FS1',
-          'Functional completeness',
-          'Angkop provides the functions I need to find and track job opportunities.'
+          'The system provides the functions needed to match job seekers to jobs, including match scores, skill gap reports, course recommendations, and application tracking.'
         ),
-        item('FS2', 'Functional correctness', 'The match scores reflect how well the jobs fit the profile I entered.'),
-        item('FS3', 'Functional correctness', 'The skill gaps shown are relevant to the jobs I saved.'),
-        item('FS4', 'Functional appropriateness', 'The recommended jobs help me decide which jobs to apply for.')
-      ]
-    },
-    {
-      id: 'performanceEfficiency',
-      name: 'Performance Efficiency',
-      items: [
-        item('PE1', 'Time behaviour', 'Pages in Angkop load within an acceptable time.'),
-        item('PE2', 'Time behaviour', 'Match scores appear within an acceptable time.'),
-        item('PE3', 'Resource utilization', 'My device stays responsive while I use Angkop.'),
-        item(
-          'PE4',
-          'Resource utilization',
-          "The system's use of caching and stored embeddings is appropriate for its workload.",
-          'EXPERT'
-        ),
-        item(
-          'PE5',
-          'Capacity',
-          "The architecture can support the system's expected number of users and job listings.",
-          'EXPERT'
-        )
-      ]
-    },
-    {
-      id: 'compatibility',
-      name: 'Compatibility',
-      items: [
-        item('CO1', 'Co-existence', 'Angkop works without disrupting other websites or applications I have open.'),
-        item('CO2', 'Co-existence', 'The browser extension works without disrupting the job pages it appears on.'),
-        item(
-          'CO3',
-          'Interoperability',
-          'Jobs I save through the browser extension appear correctly on my Applications page in Angkop.'
-        ),
-        item(
-          'CO4',
-          'Interoperability',
-          'The web app, API, and machine learning service exchange data correctly.',
-          'EXPERT'
-        )
-      ]
-    },
-    {
-      id: 'usability',
-      name: 'Usability',
-      items: [
-        item('US1', 'Appropriateness recognizability', 'I could easily tell what Angkop is for.'),
-        item('US2', 'Learnability', 'I learned to use Angkop without needing much help.'),
-        item('US3', 'Operability', 'Angkop is easy to navigate.'),
-        item('US4', 'User error protection', 'Angkop helps me avoid or correct mistakes when I enter information.'),
-        item('US5', 'User interface aesthetics', 'The design of Angkop is pleasing to look at.'),
-        item('US6', 'Accessibility', 'The text, colors, and buttons are easy to read and use on my device.')
+        item('FS2', "The match scores and skill gaps shown are relevant to the user's profile.")
       ]
     },
     {
       id: 'reliability',
       name: 'Reliability',
       items: [
-        item('RE1', 'Maturity', 'Angkop worked without errors during my use.'),
-        item('RE2', 'Availability', 'Angkop was available whenever I tried to use it.'),
+        item('RE1', 'The system works consistently without unexpected errors.'),
+        item('RE2', 'The system remains usable after an error or interruption.')
+      ]
+    },
+    {
+      id: 'usability',
+      name: 'Usability',
+      items: [
+        item('US1', 'The dashboard and the browser extension are easy to learn and use.'),
+        item('US2', 'The match score colors and labels (strong, partial, weak) are easy to understand.')
+      ]
+    },
+    {
+      id: 'performanceEfficiency',
+      name: 'Performance Efficiency',
+      items: [
+        item('PE1', 'The match score appears within an acceptable time after a job listing is opened.'),
+        item('PE2', 'The dashboard loads and responds quickly.')
+      ]
+    },
+    {
+      id: 'maintainability',
+      name: 'Maintainability',
+      items: [
+        item('MA1', 'The system is organized into modules that can be updated independently.'),
         item(
-          'RE3',
-          'Fault tolerance',
-          'When a problem occurred or information was missing, I could still use the rest of Angkop.'
-        ),
-        item(
-          'RE4',
-          'Recoverability',
-          'My saved information was still there after I refreshed the page or signed in again.'
+          'MA2',
+          'The system can be extended, for example with more public job data sources, without changing unrelated parts.'
         )
       ]
     },
@@ -175,51 +138,17 @@ export const SEED_INSTRUMENT: InstrumentContent = {
       items: [
         item(
           'SE1',
-          'Confidentiality',
-          'I am confident that my personal information is visible only to authorized people.'
+          "Signing in only through Google OAuth 2.0 protects the user's account and avoids storing passwords."
         ),
-        item('SE2', 'Authenticity', 'The sign-in process gives me confidence that only I can access my account.'),
-        item('SE3', 'Integrity', 'My profile information changes only when I change it.'),
-        item('SE4', 'Confidentiality', 'Angkop clearly explains what information it collects and why.'),
-        item(
-          'SE5',
-          'Accountability',
-          'User actions in the system can be traced to the account that performed them.',
-          'EXPERT'
-        ),
-        item(
-          'SE6',
-          'Non-repudiation',
-          'The system keeps enough records to show that a recorded action took place.',
-          'EXPERT'
-        )
+        item('SE2', 'Cover letters are shown only as editable drafts and are never sent by the system.')
       ]
     },
     {
-      id: 'maintainability',
-      name: 'Maintainability',
+      id: 'compatibility',
+      name: 'Compatibility',
       items: [
-        item(
-          'MA1',
-          'Modularity',
-          'The system is divided into components that can be changed with little effect on the others.',
-          'EXPERT'
-        ),
-        item('MA2', 'Reusability', 'Components and shared code can be reused in other parts of the system.', 'EXPERT'),
-        item(
-          'MA3',
-          'Analysability',
-          'The code structure and documentation make it practical to find the cause of a problem.',
-          'EXPERT'
-        ),
-        item('MA4', 'Modifiability', 'The system can be modified without introducing defects elsewhere.', 'EXPERT'),
-        item('MA5', 'Testability', "The system's components can be tested effectively.", 'EXPERT'),
-        item(
-          'MA6',
-          'Modularity',
-          'The machine learning service can be updated separately from the rest of the system.',
-          'EXPERT'
-        )
+        item('CO1', 'The browser extension works correctly in the supported browser.'),
+        item('CO2', 'The dashboard displays and works correctly on both desktop and mobile web browsers.')
       ]
     }
   ],

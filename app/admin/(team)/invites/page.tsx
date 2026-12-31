@@ -16,12 +16,14 @@ export default async function InvitesPage() {
     prisma.invite.findMany({
       where: { deleted: false },
       include: { response: { include: { instrument: true } } },
-      orderBy: { number: 'desc' }
+      orderBy: { number: 'asc' }
     })
   ])
-  const invites = rows.map(({ id, number, code, group, isTest, response }) => ({
+  // Counts only the links still in the list, real and test apart, so deleted ones leave no gaps.
+  const position = { real: 0, test: 0 }
+  const invites = rows.map(({ id, code, group, isTest, response }) => ({
     id,
-    number,
+    number: (position[isTest ? 'test' : 'real'] += 1),
     code,
     group,
     isTest,
@@ -32,5 +34,5 @@ export default async function InvitesPage() {
     status: response ? (response.deleted ? ('removed' as const) : ('answered' as const)) : ('waiting' as const),
     answeredOn: response?.submittedAt.toLocaleDateString('en-PH', { timeZone: TIME_ZONE, dateStyle: 'medium' })
   }))
-  return <InviteManager invites={invites} missing={live ? findMissingStudyDetails(live.content) : []} />
+  return <InviteManager invites={invites.toReversed()} missing={live ? findMissingStudyDetails(live.content) : []} />
 }

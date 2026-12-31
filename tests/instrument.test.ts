@@ -34,16 +34,14 @@ const valid = {
 }
 
 describe('seed questionnaire', () => {
-  it('asks job seekers 24 items and experts 35', () => {
-    expect(allItems(forGroup(SEED_INSTRUMENT, 'JOB_SEEKER'))).toHaveLength(24)
-    expect(allItems(forGroup(SEED_INSTRUMENT, 'EXPERT'))).toHaveLength(35)
-  })
-
-  it('covers every ISO/IEC 25010:2011 sub-characteristic of its seven criteria, and invents none', () => {
+  it('asks both groups the same 14 statements, two for each characteristic', () => {
+    const [seekers, experts] = (['JOB_SEEKER', 'EXPERT'] as const).map((group) => forGroup(SEED_INSTRUMENT, group))
+    expect(allItems(seekers)).toHaveLength(14)
+    expect(experts.criteria).toEqual(seekers.criteria)
     expect(SEED_INSTRUMENT.criteria).toHaveLength(7)
     for (const criterion of SEED_INSTRUMENT.criteria) {
-      const used = new Set(criterion.items.map((item) => item.subCharacteristic))
-      expect([...used].sort()).toEqual([...ISO_25010_2011[criterion.name]].sort())
+      expect(criterion.items).toHaveLength(2)
+      expect(ISO_25010_2011).toHaveProperty(criterion.name)
     }
   })
 
@@ -73,7 +71,7 @@ describe('submission', () => {
     const missing: Record<string, number> = { ...valid.answers }
     delete missing.FS1
     expect(accepts({ answers: missing })).toBe(false)
-    expect(accepts({ answers: { ...valid.answers, MA1: 4 } })).toBe(false)
+    expect(accepts({ answers: { ...valid.answers, XX1: 4 } })).toBe(false)
     expect(accepts({ answers: { ...valid.answers, FS1: 4.5 } })).toBe(false)
     expect(accepts({ answers: { ...valid.answers, FS1: 6 } })).toBe(false)
   })

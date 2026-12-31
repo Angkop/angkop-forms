@@ -49,7 +49,7 @@ model Instrument {
 
 model Invite {
   id        String          @id @default(cuid())
-  number    Int             @unique @default(autoincrement()) // what the team's private list refers to
+  number    Int             @unique @default(autoincrement()) // creation order; the Links page shows its own count, without deleted links
   code      String          @unique
   group     RespondentGroup
   isTest    Boolean         @default(false)

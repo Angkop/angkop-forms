@@ -53,7 +53,7 @@ const Row = ({ cells, isHeader = false }: { cells: Cell[]; isHeader?: boolean })
   </View>
 )
 
-const ItemTable = ({ results, scale }: { results: Results; scale: string[] }) =>
+const ItemTable = ({ results }: { results: Results }) =>
   results.criteria.map((criterion) => {
     const [first, ...rest] = criterion.items.map(({ item, n, mean, sd }) => (
       <Row
@@ -64,7 +64,7 @@ const ItemTable = ({ results, scale }: { results: Results; scale: string[] }) =>
           { text: String(n), width: 22, isRight: true },
           { text: formatMean(mean), width: 32, isRight: true },
           { text: formatMean(sd), width: 28, isRight: true },
-          { text: interpret(mean, scale), width: 88 }
+          { text: interpret(mean), width: 88 }
         ]}
       />
     ))
@@ -73,7 +73,7 @@ const ItemTable = ({ results, scale }: { results: Results; scale: string[] }) =>
         {/* The headings and the first item stay on one page. */}
         <View wrap={false}>
           <Text style={styles.subheading}>
-            {toPrintable(`${criterion.name}: ${formatMean(criterion.mean)}, ${interpret(criterion.mean, scale)}`)}
+            {toPrintable(`${criterion.name}: ${formatMean(criterion.mean)}, ${interpret(criterion.mean)}`)}
           </Text>
           <Row
             isHeader
@@ -137,14 +137,14 @@ const Report = ({ content, isTest, hasNames, responses }: ReportProps) => {
               { text: GROUP_LABELS[group] },
               { text: String(count), width: 70, isRight: true },
               { text: formatMean(results.overall), width: 80, isRight: true },
-              { text: interpret(results.overall, content.scale), width: 110 }
+              { text: interpret(results.overall), width: 110 }
             ]}
           />
         ))}
         {groups.length === 0 && <Text>No responses yet.</Text>}
         <Text style={[styles.grey, { marginTop: 8 }]}>
-          The overall mean is the average of the criterion means, and each criterion mean is the average of its item
-          means. SD is the sample standard deviation (n - 1).
+          The overall mean is the average of the criterion means, and each criterion mean is the weighted mean of all
+          its ratings. SD is the sample standard deviation (n - 1).
         </Text>
 
         {groups.map(({ group, results }) => (
@@ -152,7 +152,7 @@ const Report = ({ content, isTest, hasNames, responses }: ReportProps) => {
             <Text style={styles.heading} minPresenceAhead={90}>
               {GROUP_LABELS[group]}
             </Text>
-            <ItemTable results={results} scale={content.scale} />
+            <ItemTable results={results} />
           </View>
         ))}
 

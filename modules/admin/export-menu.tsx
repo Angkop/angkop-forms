@@ -18,7 +18,8 @@ const FORMATS = [
   { format: 'csv', label: 'Download CSV', icon: TableIcon }
 ]
 
-export const ExportMenu = ({ isTest }: { isTest: boolean }) => {
+/** Exports what the page is showing: the same group, and real or test responses. */
+export const ExportMenu = ({ group, isTest }: { group: string; isTest: boolean }) => {
   const [hasNames, setHasNames] = useState(true)
   return (
     <DropdownMenu>
@@ -44,6 +45,7 @@ export const ExportMenu = ({ isTest }: { isTest: boolean }) => {
             <a
               href={`/admin/export?${new URLSearchParams({
                 format,
+                group,
                 names: hasNames ? 'yes' : 'no',
                 data: isTest ? 'test' : 'real'
               })}`}

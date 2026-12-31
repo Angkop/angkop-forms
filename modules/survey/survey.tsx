@@ -22,6 +22,7 @@ import { clearDraft, loadDraft, saveDraft, type Values } from './draft'
 import { ChoiceRow } from './choice-row'
 import { ProfileField } from './profile-field'
 import { RatingItem } from './rating-item'
+import { RequiredMark } from './required-mark'
 import { ThankYou } from './thank-you'
 
 type Props = {
@@ -166,6 +167,7 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
   const criterion = content.criteria.find((entry) => `criterion-${entry.id}` === step.id)
   const isLast = position.index === steps.length - 1
   const isWelcome = position.index === 0
+  const leftHere = missing.filter((entry) => entry.step === step.id).length
   const total = allItems(content).length
   const rated = total - missing.filter((entry) => entry.id.startsWith('item-')).length
 
@@ -264,7 +266,10 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
                         setValues((current) => ({ ...current, consentedAt }))
                       }}
                     >
-                      I agree to participate
+                      <span>
+                        I agree to participate
+                        <RequiredMark />
+                      </span>
                     </ChoiceRow>
                   </div>
                 )}
@@ -322,7 +327,9 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
 
                 {criterion && (
                   <div className='space-y-14'>
-                    <p className='text-lg text-muted-foreground'>How much do you agree with each statement?</p>
+                    <p className='text-lg text-muted-foreground'>
+                      Rate each statement about Angkop, from 1 ({content.scale[0]}) to 5 ({content.scale[4]}).
+                    </p>
                     {criterion.items.map((item) => (
                       <RatingItem
                         key={item.id}
@@ -342,6 +349,7 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
                       <div key={question.id}>
                         <label htmlFor={question.id} className='text-lg font-medium sm:text-xl'>
                           {question.label}
+                          <RequiredMark />
                         </label>
                         <Textarea
                           id={question.id}
@@ -402,6 +410,11 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
             <p role='alert' className='text-sm text-destructive not-empty:pb-3'>
               {error}
             </p>
+            {leftHere > 0 && (
+              <p className='pb-3 text-sm text-muted-foreground'>
+                {leftHere === 1 ? '1 required question' : `${leftHere} required questions`} left on this page.
+              </p>
+            )}
             <div className='flex items-center justify-between gap-3'>
               {!isWelcome && (
                 <Button variant='ghost' size='lg' disabled={isSending} onClick={() => goTo(position.index - 1)}>
@@ -422,7 +435,7 @@ const SurveyForm = ({ code, group, revision, content, isTest, isPreview = false 
                 <Button
                   size='lg'
                   className={cn(isWelcome && 'w-full sm:ml-auto sm:w-auto sm:min-w-40')}
-                  disabled={values.consentedAt === null}
+                  disabled={values.consentedAt === null || leftHere > 0}
                   onClick={() => goTo(position.index + 1)}
                 >
                   {isWelcome ? 'Start' : 'Next'}

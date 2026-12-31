@@ -143,9 +143,7 @@ export default async function DashboardPage() {
                   </CardHeader>
                   <CardContent className='mt-auto flex items-baseline gap-3'>
                     <span className='font-heading text-5xl font-semibold'>{formatMean(results.overall)}</span>
-                    {results.overall !== null && (
-                      <span className='text-base'>{interpret(results.overall, live.content.scale)}</span>
-                    )}
+                    {results.overall !== null && <span className='text-base'>{interpret(results.overall)}</span>}
                   </CardContent>
                 </Card>
               ))}

@@ -19,22 +19,34 @@ export function describe(values: number[]): Stats {
   return { n: values.length, mean, sd: Math.sqrt(squares / (values.length - 1)) }
 }
 
+/** `frequency` holds how many times each rating from 1 to 5 was given. */
+export function weightedMean(frequency: number[]): number | null {
+  const total = frequency.reduce((sum, count) => sum + count, 0)
+  return total === 0 ? null : frequency.reduce((sum, count, index) => sum + count * (index + 1), 0) / total
+}
+
 /** Rounds half up. The nudge corrects values such as 4.205 that binary stores just below the half. */
 export const round2 = (value: number) => Math.round((value + 1e-9) * 100) / 100
 
 export const formatMean = (value: number | null) => (value === null ? '–' : round2(value).toFixed(2))
 
-/** Lowest rounded mean for each scale point, from 5 down to 1. */
-const FLOORS = [4.21, 3.41, 2.61, 1.81, 1]
+/** Table 7 of the paper: the lowest rounded mean for each reading. See docs/scoring.md. */
+export const INTERPRETATIONS = [
+  { from: 4.21, label: 'Excellent' },
+  { from: 3.4, label: 'Very Good' },
+  { from: 2.61, label: 'Good' },
+  { from: 1.81, label: 'Fair' },
+  { from: 1, label: 'Poor' }
+]
 
-/** Reads the rounded mean, so nothing falls between two ranges. `scale` holds the labels for 1 to 5. */
-export function interpret(mean: number | null, scale: string[]): string {
+/** Reads the rounded mean, so nothing falls between two ranges. */
+export function interpret(mean: number | null): string {
   if (mean === null) return '–'
-  const index = FLOORS.findIndex((floor) => round2(mean) >= floor)
-  return scale[4 - index] ?? '–'
+  return INTERPRETATIONS.find(({ from }) => round2(mean) >= from)?.label ?? '–'
 }
 
-/** Item mean → criterion mean (average of item means) → overall mean (average of criterion means).
+/** Each criterion gets the paper's weighted mean: Σ(frequency × rating) ÷ Σ(frequency) over all its ratings.
+    The overall mean is the average of the criterion means, so a criterion with more items does not count more.
     `sharedOnly` keeps just the items both groups answered, which is the only fair comparison. */
 export function score(
   content: InstrumentContent,
@@ -51,7 +63,8 @@ export function score(
         return { item, counts, ...describe(values) }
       })
     if (items.length === 0) return []
-    const mean = average(items.flatMap((item) => item.mean ?? []))
+    const frequency = [1, 2, 3, 4, 5].map((_, index) => items.reduce((sum, item) => sum + item.counts[index], 0))
+    const mean = weightedMean(frequency)
     return [{ id: criterion.id, name: criterion.name, mean, items }]
   })
   return {
@@ -60,3 +73,9 @@ export function score(
     criteria
   }
 }
+
+/** How many times each rating from 1 to 5 was given, over every item. */
+export const ratingCounts = ({ criteria }: Results) =>
+  [0, 1, 2, 3, 4].map((index) =>
+    criteria.reduce((sum, { items }) => sum + items.reduce((part, item) => part + item.counts[index], 0), 0)
+  )

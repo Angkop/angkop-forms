@@ -21,13 +21,13 @@ The evaluation survey for Angkop, based on ISO/IEC 25010:2011. Each participant 
 
 ## Team pages
 
-| Page                  | What it does                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/admin`              | How many people answered in each group, responses per day, scores so far, who answered                           |
-| `/admin/invites`      | Create, copy and close links. Test links are never counted                                                       |
-| `/admin/participants` | Name, email and time answered for everyone who answered                                                          |
-| `/admin/results`      | Scores for every item, who answered and what they said, and exports to PDF, Excel and CSV, with or without names |
-| `/admin/questions`    | Edit every question, the scale, tasks and consent text                                                           |
+| Page                  | What it does                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin`              | How many people answered in each group, responses per day, scores so far, who answered                                                             |
+| `/admin/invites`      | Create, copy and delete links. Test links are never counted                                                                                        |
+| `/admin/participants` | Name, email, time answered and score of everyone who answered, the grand mean, and removing people                                                 |
+| `/admin/results`      | Charts of the scores, who answered and what they said. Exports to PDF, Excel (with charts) and CSV hold the group on screen, with or without names |
+| `/admin/questions`    | Edit every question, the scale, tasks and consent text                                                                                             |
 
 ## Trying it as a tester
 
@@ -43,13 +43,17 @@ Real links can only be created once the contact, retention date and link to Angk
 
 `constants/instrument.ts` is only the starting point for the seed. The live questions are in the database. Targets (30 job seekers, 10 experts) are in `constants/study.ts`.
 
+## Scoring
+
+[docs/scoring.md](docs/scoring.md) explains how every mean is worked out, following the paper, and what the survey has that the paper does not mention yet.
+
 ## Checks
 
 ```sh
 pnpm test && pnpm type-check && pnpm lint
 ```
 
-Nothing is hard-deleted: closing a link or removing a response sets `deleted: true`.
+Nothing is hard-deleted: deleting a link or removing a response sets `deleted: true`.
 
 ## Who can open /admin
 

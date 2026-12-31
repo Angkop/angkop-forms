@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useRef } from 'react'
 import type { RatingItem as Item } from '@/lib/instrument-schema'
 import { cn } from '@/lib/utils'
+import { RequiredMark } from './required-mark'
 
 type Props = {
   item: Item
@@ -13,7 +14,7 @@ type Props = {
 }
 
 /** One statement and its five choices. Every choice shows its label, so nobody has to remember
-    which end of the scale means "agree". */
+    which end of the scale is the best. */
 export const RatingItem = ({ item, scale, value, onChange }: Props) => {
   const byPointer = useRef(false)
   return (
@@ -25,7 +26,10 @@ export const RatingItem = ({ item, scale, value, onChange }: Props) => {
       onKeyDown={() => (byPointer.current = false)}
     >
       <legend className='flex w-full items-start justify-between gap-4 text-lg leading-snug font-medium text-pretty sm:text-xl sm:leading-snug'>
-        {item.statement}
+        <span>
+          {item.statement}
+          <RequiredMark />
+        </span>
         <CheckIcon
           aria-hidden='true'
           className={cn(

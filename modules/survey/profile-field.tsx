@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { isAnswered, isTyped, MAX_SHORT_TEXT, type ProfileField as Field } from '@/lib/instrument-schema'
 import { ChoiceRow } from './choice-row'
+import { RequiredMark } from './required-mark'
 
 type Props = { field: Field; value: string | string[] | undefined; onChange: (value: string | string[]) => void }
 
@@ -20,6 +21,7 @@ export const ProfileField = ({ field, value, onChange }: Props) => {
       <div>
         <label htmlFor={id} className={heading}>
           {field.label}
+          <RequiredMark />
         </label>
         <Input
           id={id}
@@ -50,7 +52,10 @@ export const ProfileField = ({ field, value, onChange }: Props) => {
   }
   return (
     <fieldset id={id} tabIndex={-1} className='scroll-mt-28 outline-none'>
-      <legend className={heading}>{field.label}</legend>
+      <legend className={heading}>
+        {field.label}
+        <RequiredMark />
+      </legend>
       {field.type === 'multi' && <p className='mt-1 text-muted-foreground'>Choose all that apply.</p>}
       <div className='mt-4 grid gap-2 sm:grid-cols-2'>
         {field.options.map((option) => (
